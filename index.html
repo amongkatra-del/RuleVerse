@@ -25,14 +25,14 @@
   <div class="field"><div class="label">Outfit colour</div><div class="row" id="colors"><button class="swatch selected" data-color="#287db8" style="background:#287db8"></button><button class="swatch" data-color="#9c4caa" style="background:#9c4caa"></button><button class="swatch" data-color="#39835d" style="background:#39835d"></button><button class="swatch" data-color="#b36b35" style="background:#b36b35"></button></div></div>
   <div class="field"><div class="label">Choose starting city</div><div class="row"><button class="selected mapChoice" data-map="Ashfall City">ASHFALL CITY</button><button class="mapChoice" data-map="Neon Ruins">NEON RUINS</button><button class="mapChoice" data-map="Frost District">FROST DISTRICT</button></div></div>
   <button class="primary" id="create" style="width:100%;margin-top:10px">CREATE CHARACTER</button>
-  <p class="hint">This is the first playable development build. Online accounts and live players are not connected yet.</p>
+  <p class="hint">First playable development build. Connect to the global lobby to meet live players.</p>
  </div>
  <div class="card hidden" id="lobbyCard">
   <div class="brand">RULEVERSE</div><div class="sub">Multiplayer lobby concept · Waiting for match</div>
   <h2 id="welcome">Welcome, Survivor</h2><div class="panel" style="margin:12px 0"><div class="label">Selected map</div><b id="lobbyMap">Ashfall City</b><p class="hint">A ruined city overrun by creatures. Explore, survive and fight.</p></div>
   <div class="row"><div class="panel"><div class="label">Your level</div><b id="lobbyLevel">LEVEL 1</b></div><div class="panel"><div class="label">Players online</div><b id="onlineCount">Offline mode</b></div></div>
   <div class="field"><div class="label">Multiplayer server URL</div><input id="serverUrl" value="https://ruleverse-multiplayer.nexora-digital-hq-2026.workers.dev" placeholder="https://your-worker.workers.dev"><button id="connectServer" style="width:100%;margin-top:7px">CONNECT TO GLOBAL LOBBY</button><div class="hint" id="connectionStatus">Server deployed. Tap Connect to join the global room.</div></div>
-  <p class="hint">Connect two devices to the same server and map to see each other's characters. Online sync is an early prototype; combat is still local.</p>
+  <p class="hint">Connect two devices to the same server and map to see each other's characters. Live player sync and server-validated PvP/PvE are early prototypes.</p>
   <button class="primary" id="startMatch" style="width:100%">ENTER MATCH</button>
   <button id="backCreate" style="width:100%;margin-top:8px">EDIT CHARACTER</button>
  </div>
