@@ -51,7 +51,7 @@ document.querySelectorAll('.mapChoice').forEach(b=>b.onclick=()=>{mapName=b.data
 $('#create').onclick=()=>{playerName=$('#charName').value.trim()||'Survivor';$('#welcome').textContent='Welcome, '+playerName;$('#lobbyMap').textContent=mapName;createCard.classList.add('hidden');lobbyCard.classList.remove('hidden')};
 $('#backCreate').onclick=()=>{lobbyCard.classList.add('hidden');createCard.classList.remove('hidden')};
 let matchEntered=false;
-async function requestLandscape(){try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();}catch(e){}try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');}catch(e){say('Rotate your phone sideways for best play',2200)}}
+async function requestLandscape(){try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();}catch(e){}try{if(window.screen&&window.screen.orientation&&window.screen.orientation.lock)await window.screen.orientation.lock('landscape');}catch(e){say('Rotate your phone sideways for best play',2200)}}
 function enterMatch(){
  if(matchEntered)return;
  matchEntered=true;
