@@ -1,0 +1,30 @@
+name: Validate RuleVerse
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check multiplayer Worker syntax
+        run: node --check worker/index.js
+      - name: Check browser game script syntax
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text()
+          scripts = re.findall(r"<script(?:\\s[^>]*)?>([\\s\\S]*?)</script>", html, re.I)
+          inline = [s for s in scripts if s.strip()]
+          if not inline:
+              raise SystemExit("No inline game script found")
+          Path("/tmp/ruleverse-game.js").write_text(inline[-1])
+          PY
+          node --check /tmp/ruleverse-game.js
