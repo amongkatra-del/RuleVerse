@@ -101,7 +101,9 @@ export class GameRoom {
         const dx = attacker.x - this.monster.x;
         const dz = attacker.z - this.monster.z;
         if (dx * dx + dz * dz > 4.2 * 4.2) return;
-        const damage = attacker.rule === "fire" ? 38 : 24;
+        const weapon = ["sword", "bow", "blaster", "gauntlet"].includes(msg.weapon) ? msg.weapon : "sword";
+        const baseDamage = ({ sword: 24, bow: 30, blaster: 26, gauntlet: 34 })[weapon];
+        const damage = Math.min(48, baseDamage + (attacker.rule === "fire" ? 12 : 0));
         this.monster.hp = Math.max(0, this.monster.hp - damage);
         this.broadcast({ type: "monster_state", monster: this.monster, attackerId: id, damage });
         if (this.monster.hp === 0) {
@@ -123,7 +125,9 @@ export class GameRoom {
         const dx = attacker.x - target.x;
         const dz = attacker.z - target.z;
         if (dx * dx + dz * dz > 4.2 * 4.2) return;
-        const damage = attacker.rule === "fire" ? 30 : 20;
+        const weapon = ["sword", "bow", "blaster", "gauntlet"].includes(msg.weapon) ? msg.weapon : "sword";
+        const baseDamage = ({ sword: 20, bow: 23, blaster: 22, gauntlet: 26 })[weapon];
+        const damage = Math.min(34, baseDamage + (attacker.rule === "fire" ? 8 : 0));
         target.hp = Math.max(0, target.hp - damage);
         this.broadcast({ type: "pvp_hit", attackerId: id, targetId, damage, hp: target.hp, targetName: target.name });
         if (target.hp === 0) {
