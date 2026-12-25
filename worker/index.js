@@ -219,7 +219,15 @@ export class GameRoom {
     const nowMs = now;
     const nearbyRulePlayers = players.filter(p => p.rule && p.ruleExpiresAt > nowMs && (p.x-this.monster.x)**2 + (p.z-this.monster.z)**2 < 9*9);
     const freezeCaster = nearbyRulePlayers.find(p => p.rule === "freeze");
-    const gravityCaster = nearbyRulePlayers.find(p => p.rule === "gravity");
+    // Gravity only catches a monster in the caster's forward cone; server owns the check.
+    const gravityCaster = players.find(p => {
+      if (p.rule !== "gravity" || p.ruleExpiresAt <= nowMs) return false;
+      const vx = this.monster.x - p.x, vz = this.monster.z - p.z;
+      const d = Math.hypot(vx, vz);
+      if (d > 14 || d < 0.001) return false;
+      const forwardX = Math.sin(p.rotation || 0), forwardZ = Math.cos(p.rotation || 0);
+      return (forwardX * vx + forwardZ * vz) / d > 0.38;
+    });
     if (freezeCaster) {
       this.monster.effect = "freeze"; this.monster.effectUntil = freezeCaster.ruleExpiresAt;
     } else if (gravityCaster) {
@@ -230,10 +238,16 @@ export class GameRoom {
       this.pendingMonsterAttack = null;
     } else if (distance > 1.8) {
       if (distance > 2.35) this.pendingMonsterAttack = null;
-      this.monster.x += dx / Math.max(distance, 0.001) * (this.monster.speed || 1.2) * dt;
-      const pull = gravityCaster ? 2.6 : 1.2;
-      this.monster.z += dz / Math.max(distance, 0.001) * pull * dt;
-      if (gravityCaster) this.monster.x += (gravityCaster.x-this.monster.x) / Math.max(Math.hypot(gravityCaster.x-this.monster.x, gravityCaster.z-this.monster.z),.001) * .9 * dt;
+      if (gravityCaster) {
+        const gx = gravityCaster.x - this.monster.x, gz = gravityCaster.z - this.monster.z;
+        const gd = Math.max(Math.hypot(gx, gz), 0.001);
+        const pullSpeed = Math.max(this.monster.speed || 1.2, 1.2) * 3.4;
+        this.monster.x += gx / gd * pullSpeed * dt;
+        this.monster.z += gz / gd * pullSpeed * dt;
+      } else {
+        this.monster.x += dx / Math.max(distance, 0.001) * (this.monster.speed || 1.2) * dt;
+        this.monster.z += dz / Math.max(distance, 0.001) * (this.monster.speed || 1.2) * dt;
+      }
     } else {
       if (distance > 2.35) {
         this.pendingMonsterAttack = null;
