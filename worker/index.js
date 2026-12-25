@@ -1,7 +1,7 @@
 /**
  * RuleVerse real-time room server (Cloudflare Durable Objects).
- * Demo transport: WebSocket state sync only. Add account authentication and
- * server-authoritative combat before public competitive release.
+ * WebSocket player sync and a basic server-validated PvP hit prototype.
+ * Add authentication and authoritative movement before public release.
  */
 export class GameRoom {
   constructor(state, env) {
