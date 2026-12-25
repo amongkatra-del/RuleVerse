@@ -9,6 +9,9 @@ export class GameRoom {
     this.env = env;
     this.clients = new Map();
     this.lastMessage = new WeakMap();
+    this.monster = { x: 0, z: -12, hp: 180, maxHp: 180 };
+    this.lastMonsterTick = Date.now();
+    this.lastMonsterAttack = 0;
   }
 
   async fetch(request) {
@@ -24,7 +27,7 @@ export class GameRoom {
     const id = crypto.randomUUID();
     server.accept();
     this.clients.set(id, { socket: server, player: null });
-    server.send(JSON.stringify({ type: "welcome", id, players: this.snapshot() }));
+    server.send(JSON.stringify({ type: "welcome", id, players: this.snapshot(), monster: this.monster }));
     this.broadcast({ type: "presence", players: this.snapshot() }, id);
 
     server.addEventListener("message", event => {
@@ -53,6 +56,22 @@ export class GameRoom {
         p.level = Math.floor(this.number(msg.level, p.level, 1, 999));
         p.rule = ["", "fire", "speed", "gravity", "freeze", "shadow"].includes(msg.rule) ? msg.rule : "";
         this.broadcast({ type: "state", player: p }, id);
+        this.updateMonster(now);
+      }
+      if (msg.type === "monster_attack" && entry.player) {
+        const attacker = entry.player;
+        if (now - (attacker.lastMonsterAttack || 0) < 500) return;
+        attacker.lastMonsterAttack = now;
+        const dx = attacker.x - this.monster.x;
+        const dz = attacker.z - this.monster.z;
+        if (dx * dx + dz * dz > 4.2 * 4.2) return;
+        const damage = attacker.rule === "fire" ? 38 : 24;
+        this.monster.hp = Math.max(0, this.monster.hp - damage);
+        this.broadcast({ type: "monster_state", monster: this.monster, attackerId: id, damage });
+        if (this.monster.hp === 0) {
+          this.monster = { x: (Math.random() - .5) * 34, z: -12 - Math.random() * 22, hp: 180, maxHp: 180 };
+          this.broadcast({ type: "monster_defeated", winnerId: id, monster: this.monster, reward: 60 });
+        }
       }
       if (msg.type === "attack" && entry.player) {
         const attacker = entry.player;
@@ -84,6 +103,34 @@ export class GameRoom {
     server.addEventListener("close", cleanup);
     server.addEventListener("error", cleanup);
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  updateMonster(now) {
+    const dt = Math.max(0, Math.min((now - this.lastMonsterTick) / 1000, 0.2));
+    this.lastMonsterTick = now;
+    const players = [...this.clients.values()].map(v => v.player).filter(p => p && p.hp > 0);
+    if (!players.length) return;
+    let target = players[0], best = Infinity;
+    for (const p of players) {
+      const dx = p.x - this.monster.x, dz = p.z - this.monster.z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < best) { best = d2; target = p; }
+    }
+    const dx = target.x - this.monster.x, dz = target.z - this.monster.z;
+    const distance = Math.sqrt(best);
+    if (distance > 1.8) {
+      this.monster.x += dx / Math.max(distance, 0.001) * 1.2 * dt;
+      this.monster.z += dz / Math.max(distance, 0.001) * 1.2 * dt;
+    } else if (now - this.lastMonsterAttack > 1100) {
+      this.lastMonsterAttack = now;
+      target.hp = Math.max(0, target.hp - 12);
+      this.broadcast({ type: "monster_player_hit", targetId: target.id, hp: target.hp, damage: 12 });
+      if (target.hp === 0) {
+        target.hp = 100; target.x = 0; target.y = 0; target.z = 5;
+        this.broadcast({ type: "monster_player_respawn", player: target });
+      }
+    }
+    this.broadcast({ type: "monster_state", monster: this.monster });
   }
 
   number(value, fallback, min, max) {
