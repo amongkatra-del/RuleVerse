@@ -70,3 +70,23 @@ The Cloudflare Durable Object now owns one shared monster per city room:
 5. Defeat it together; the attacker should receive the prototype XP reward and the monster should respawn.
 
 This is an early shared PvE milestone. Monster simulation advances when player state messages arrive; it is not yet an independent alarm-driven simulation. Room state is in memory, movement is client-reported, and production persistence, authentication, robust anti-cheat, pathfinding around buildings, and load testing are still needed.
+
+
+## Shared match countdown
+
+Each city room now has one server-controlled match start:
+- Any connected player can request `start_match`; the first request starts a five-second countdown for everyone in that city.
+- The Durable Object alarm broadcasts the remaining seconds and then a single `match_start` event to all connected players.
+- Countdown state is stored in Durable Object storage so it survives a room instance restart.
+- Players joining while the countdown is running receive the current countdown; players joining after the match starts are moved into the active match.
+- The client waits for the server's start event instead of independently starting its own online countdown. Offline play still enters directly.
+
+### Test with two phones
+
+1. Open the same game version on two phones and connect both to the same Worker URL and same city.
+2. Keep both phones on the lobby screen.
+3. Tap **ENTER MATCH** on only one phone.
+4. Confirm both phones show the same countdown and enter the city together.
+5. Repeat with the second phone joining during a countdown and after a match has started.
+
+This synchronizes the start event only; it is not yet a full ready-check, matchmaking queue, party system, or round reset.
