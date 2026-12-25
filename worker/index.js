@@ -102,8 +102,9 @@ export class GameRoom {
         attacker.lastMonsterAttack = now;
         const dx = attacker.x - this.monster.x;
         const dz = attacker.z - this.monster.z;
-        if (dx * dx + dz * dz > 4.2 * 4.2) return;
         const weapon = ["sword", "bow", "blaster", "gauntlet"].includes(msg.weapon) ? msg.weapon : "sword";
+        const range = ({ sword: 4.2, gauntlet: 3.6, bow: 18, blaster: 12 })[weapon];
+        if (dx * dx + dz * dz > range * range) return;
         const baseDamage = ({ sword: 24, bow: 30, blaster: 26, gauntlet: 34 })[weapon];
         const damage = Math.min(48, baseDamage + (attacker.rule === "fire" ? 12 : 0));
         this.monster.hp = Math.max(0, this.monster.hp - damage);
@@ -126,8 +127,9 @@ export class GameRoom {
         if (!target || target.map !== attacker.map || target.hp <= 0) return;
         const dx = attacker.x - target.x;
         const dz = attacker.z - target.z;
-        if (dx * dx + dz * dz > 4.2 * 4.2) return;
         const weapon = ["sword", "bow", "blaster", "gauntlet"].includes(msg.weapon) ? msg.weapon : "sword";
+        const range = ({ sword: 4.2, gauntlet: 3.6, bow: 18, blaster: 12 })[weapon];
+        if (dx * dx + dz * dz > range * range) return;
         const baseDamage = ({ sword: 20, bow: 23, blaster: 22, gauntlet: 26 })[weapon];
         const damage = Math.min(34, baseDamage + (attacker.rule === "fire" ? 8 : 0));
         target.hp = Math.max(0, target.hp - damage);
