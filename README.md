@@ -18,7 +18,7 @@ Open `index.html` in a modern browser with an internet connection. The Three.js 
 
 ## Important development status
 
-The game client is still a prototype. A Cloudflare WebSocket room service is deployed for same-map player presence and movement synchronization. A first server-validated PvP hit prototype has now been added: attacks are range-checked and rate-limited by the room server. This is not yet production matchmaking; accounts, persistent progression, robust anti-cheat, synchronized monster AI, and Android packaging remain incomplete.
+The game client is still a prototype. A Cloudflare Durable Object room service is deployed for same-map player presence, movement synchronization, shared monster encounters, server-validated PvE/PvP hit checks, and a shared five-second match countdown. Countdown state is stored and resets when the last player leaves. This is not production matchmaking; accounts, saved player progression, authoritative movement, robust anti-cheat, full monster pathfinding, and Android packaging remain incomplete.
 
 ## Roadmap
 
@@ -51,3 +51,14 @@ These remain prototype mechanics. Combat is still client-side and is not server-
 - Added `MULTIPLAYER.md` with deployment and two-device testing instructions.
 
 **Live test endpoint:** the Worker is deployed on Cloudflare and its workers.dev subdomain is enabled. The game lobby pre-fills the endpoint. The test service supports same-map player movement sync and a basic server-validated PvP hit event. It does not yet implement accounts, persistent saves, server-authoritative monster AI, robust anti-cheat, or matchmaking across separate map rooms.
+
+
+## Shared online room features
+
+- One Cloudflare Durable Object room per city map, so players in different countries can meet when they choose the same map and Worker endpoint.
+- Server-synchronized player presence and movement state.
+- Shared monster position and health, with server-checked player damage and monster attacks.
+- Server-controlled five-second countdown: one player starts it, all connected players receive the same countdown and match-start event.
+- Countdown state survives a room instance restart and resets after the last player disconnects.
+
+See [MULTIPLAYER.md](MULTIPLAYER.md) for the two-phone test steps. This is an early test prototype, not a production-ready public multiplayer game.
