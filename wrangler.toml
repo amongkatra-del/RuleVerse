@@ -9,3 +9,12 @@ class_name = "GameRoom"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["GameRoom"]
+
+
+[[durable_objects.bindings]]
+name = "PLAYER_PROFILES"
+class_name = "PlayerProfiles"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["PlayerProfiles"]
