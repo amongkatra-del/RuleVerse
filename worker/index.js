@@ -209,6 +209,7 @@ export class GameRoom {
     const dx = target.x - this.monster.x, dz = target.z - this.monster.z;
     const distance = Math.sqrt(best);
     if (distance > 1.8) {
+      if (distance > 2.35) this.pendingMonsterAttack = null;
       this.monster.x += dx / Math.max(distance, 0.001) * (this.monster.speed || 1.2) * dt;
       this.monster.z += dz / Math.max(distance, 0.001) * 1.2 * dt;
     } else {
