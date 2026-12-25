@@ -18,13 +18,13 @@ Open `index.html` in a modern browser with an internet connection. The Three.js 
 
 ## Important development status
 
-This is a single-player local prototype. The lobby is not connected to a server, training dummies are not real players, and there is no global matchmaking, account system, persistent progression, PvP networking, anti-cheat, or Android APK yet. Those require a multiplayer backend, server-authoritative game logic, testing and deployment.
+The game client is still a prototype. A Cloudflare WebSocket room service is deployed for same-map player presence and movement synchronization. A first server-validated PvP hit prototype has now been added: attacks are range-checked and rate-limited by the room server. This is not yet production matchmaking; accounts, persistent progression, robust anti-cheat, synchronized monster AI, and Android packaging remain incomplete.
 
 ## Roadmap
 
 1. Improve the 3D character, animation, combat feedback and map collision.
 2. Build secure account and progression persistence.
-3. Add authoritative multiplayer sessions, matchmaking, player synchronization and PvP.
+3. Expand and test authoritative multiplayer sessions, matchmaking, player synchronization and PvP.
 4. Add monster AI, multiple balanced maps and party/lobby flow.
 5. Expand the safe custom-rule system with server-side validation, cooldowns and balance limits.
 6. Test on Android devices and package for distribution.
@@ -50,4 +50,4 @@ These remain prototype mechanics. Combat is still client-side and is not server-
 - Added remote player avatar rendering and position/rotation/level/rule state synchronization.
 - Added `MULTIPLAYER.md` with deployment and two-device testing instructions.
 
-**Live test endpoint:** the Worker is deployed on Cloudflare and its workers.dev subdomain is enabled. The game lobby pre-fills the endpoint. This milestone synchronizes movement only; it does not yet implement accounts, persistent saves, server-authoritative monster AI, damage, PvP, anti-cheat, or matchmaking across separate map rooms.
+**Live test endpoint:** the Worker is deployed on Cloudflare and its workers.dev subdomain is enabled. The game lobby pre-fills the endpoint. The test service supports same-map player movement sync and a basic server-validated PvP hit event. It does not yet implement accounts, persistent saves, server-authoritative monster AI, robust anti-cheat, or matchmaking across separate map rooms.
