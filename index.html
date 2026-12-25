@@ -379,10 +379,40 @@ function spawnWeaponProjectile(target){
  }
  group.position.set(player.position.x+direction.x*.72,1.42+player.position.y,player.position.z+direction.z*.72);
  group.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),direction);
- scene.add(group);weaponProjectiles.push({mesh:group,velocity:direction.clone().multiplyScalar(selectedWeapon==='bow'?27:22),life:.85});
+ scene.add(group);
+ const speed=selectedWeapon==='bow'?27:22;
+ const targetPoint=target&&target.position?target.position.clone().add(new THREE.Vector3(0,1.05,0)):null;
+ const travel=targetPoint?Math.min(.9,Math.max(.12,group.position.distanceTo(targetPoint)/speed)):.85;
+ weaponProjectiles.push({mesh:group,target:targetPoint?target:null,targetPoint,velocity:direction.clone().multiplyScalar(speed),life:travel,maxLife:travel,weapon:selectedWeapon});
 }
+function spawnProjectileImpact(position,weapon){
+ const color=weapon==='bow'?0x9feaff:0x39bfff;
+ const flash=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95}));
+ flash.position.copy(position);scene.add(flash);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.24,.035,6,20),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9}));
+ ring.position.copy(position);ring.rotation.x=Math.PI/2;scene.add(ring);
+ weaponImpactEffects.push({mesh:flash,life:.22,max:.22,kind:'flash'});
+ weaponImpactEffects.push({mesh:ring,life:.28,max:.28,kind:'ring'});
+}
+let weaponImpactEffects=[];
 function updateWeaponProjectiles(dt){
- for(let i=weaponProjectiles.length-1;i>=0;i--){const p=weaponProjectiles[i];p.mesh.position.addScaledVector(p.velocity,dt);p.life-=dt;if(p.life<=0){scene.remove(p.mesh);p.mesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});weaponProjectiles.splice(i,1)}}
+ for(let i=weaponProjectiles.length-1;i>=0;i--){
+  const p=weaponProjectiles[i];p.life-=dt;
+  if(p.target&&p.target.position){p.targetPoint.set(p.target.position.x,p.target.position.y+1.05,p.target.position.z);const delta=p.targetPoint.clone().sub(p.mesh.position);const distance=delta.length();if(distance>.001){delta.normalize();p.mesh.position.addScaledVector(delta,Math.min(distance,(p.maxLife>0?p.mesh.position.distanceTo(p.targetPoint)/Math.max(.001,p.life):22)*dt));p.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),delta)}}
+  else p.mesh.position.addScaledVector(p.velocity,dt);
+  const reached=p.targetPoint&&p.mesh.position.distanceTo(p.targetPoint)<.48;
+  if(reached||p.life<=0){
+   if(reached)spawnProjectileImpact(p.mesh.position,p.weapon);
+   scene.remove(p.mesh);p.mesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});
+   weaponProjectiles.splice(i,1);
+  }
+ }
+ for(let i=weaponImpactEffects.length-1;i>=0;i--){
+  const e=weaponImpactEffects[i];e.life-=dt;const k=1-e.life/e.max;
+  if(e.kind==='ring'){e.mesh.scale.setScalar(1+k*2.4);e.mesh.material.opacity=Math.max(0,1-k)}
+  else{e.mesh.scale.setScalar(1+k*2.2);e.mesh.material.opacity=Math.max(0,1-k)}
+  if(e.life<=0){scene.remove(e.mesh);e.mesh.geometry.dispose();e.mesh.material.dispose();weaponImpactEffects.splice(i,1)}
+ }
 }
 function spawnSlashEffect(){if(!player)return;if(slashEffect){scene.remove(slashEffect);slashEffect.geometry.dispose();slashEffect.material.dispose()}slashEffect=new THREE.Mesh(new THREE.TorusGeometry(.72,.055,8,28),new THREE.MeshBasicMaterial({color:activeRule==='fire'?0xff632e:activeRule==='shadow'?0x8d69ff:0x8ee8ff,transparent:true,opacity:.9}));slashEffect.position.set(player.position.x+Math.sin(player.rotation.y)*1.05,1.25+player.position.y,player.position.z+Math.cos(player.rotation.y)*1.05);slashEffect.rotation.y=player.rotation.y;slashEffect.scale.set(.15,.15,.15);scene.add(slashEffect);slashTimer=.2}
 function updateStats(){if(!started)return;const safeHp=Math.max(0,Math.min(100,hp));$('#stats').innerHTML='LEVEL '+level+' · XP '+xp+' / '+(level*100)+'<br>HP '+Math.ceil(safeHp)+' / 100<div id="hpTrack"><div id="hpFill" style="width:'+safeHp+'%"></div></div><br>'+monsterType+' '+Math.ceil(monsterHp||0)+' / '+monsterMaxHp}
