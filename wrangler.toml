@@ -1,0 +1,11 @@
+name = "ruleverse-multiplayer"
+main = "worker/index.js"
+compatibility_date = "2026-12-25"
+
+[[durable_objects.bindings]]
+name = "GAME_ROOMS"
+class_name = "GameRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["GameRoom"]
