@@ -17,6 +17,8 @@ export class GameRoom {
   }
 
   async fetch(request) {
+    this.matchStarted = (await this.state.storage.get("matchStarted")) === true;
+    this.countdownEndsAt = Number(await this.state.storage.get("countdownEndsAt")) || 0;
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/health") {
       return Response.json({ ok: true, room: this.state.id.toString(), players: this.clients.size });
@@ -32,7 +34,7 @@ export class GameRoom {
     server.send(JSON.stringify({ type: "welcome", id, players: this.snapshot(), monster: this.monster }));
     this.broadcast({ type: "presence", players: this.snapshot() }, id);
 
-    server.addEventListener("message", event => {
+    server.addEventListener("message", async event => {
       if (typeof event.data !== "string" || event.data.length > 2048) return;
       const now = Date.now();
       const previous = this.lastMessage.get(server) || 0;
@@ -53,8 +55,8 @@ export class GameRoom {
       if (msg.type === "start_match" && entry.player) {
         if (!this.matchStarted && !this.countdownEndsAt) {
           this.countdownEndsAt = now + 5000;
-          this.state.storage.put("countdownEndsAt", this.countdownEndsAt);
-          this.state.storage.setAlarm(now + 1000);
+          await this.state.storage.put("countdownEndsAt", this.countdownEndsAt);
+          await this.state.storage.setAlarm(now + 1000);
           this.broadcast({ type: "match_countdown", endsAt: this.countdownEndsAt, seconds: 5 });
         }
         return;
