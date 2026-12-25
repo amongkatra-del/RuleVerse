@@ -1,6 +1,6 @@
 /**
  * RuleVerse real-time room server (Cloudflare Durable Objects).
- * WebSocket player sync and a basic server-validated PvP hit prototype.
+ * Shared city-room monster AI, server-validated PvE damage, and PvP hit prototype.
  * Add authentication and authoritative movement before public release.
  */
 export class GameRoom {
