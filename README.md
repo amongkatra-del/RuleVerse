@@ -25,7 +25,7 @@ The game client is still a prototype. A Cloudflare WebSocket room service is dep
 1. Improve the 3D character, animation, combat feedback and map collision.
 2. Build secure account and progression persistence.
 3. Expand and test authoritative multiplayer sessions, matchmaking, player synchronization and PvP.
-4. Add monster AI, multiple balanced maps and party/lobby flow.
+4. Add multiple monster types, boss encounters, balanced maps and party/lobby flow.
 5. Expand the safe custom-rule system with server-side validation, cooldowns and balance limits.
 6. Test on Android devices and package for distribution.
 
