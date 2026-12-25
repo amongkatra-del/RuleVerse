@@ -110,9 +110,16 @@ export class GameRoom {
       if (msg.type === "leave") server.close(1000, "left room");
     });
 
-    const cleanup = () => {
+    const cleanup = async () => {
       this.clients.delete(id);
       this.broadcast({ type: "presence", players: this.snapshot() });
+      if (this.clients.size === 0) {
+        this.matchStarted = false;
+        this.countdownEndsAt = 0;
+        this.monster = { x: 0, z: -12, hp: 180, maxHp: 180 };
+        await this.state.storage.put({ matchStarted: false, countdownEndsAt: 0 });
+        await this.state.storage.deleteAlarm();
+      }
     };
     server.addEventListener("close", cleanup);
     server.addEventListener("error", cleanup);
