@@ -71,6 +71,9 @@ $('#startMatch').onclick=()=>{
 
 // --- RuleVerse WebSocket multiplayer client ---
 let gameSocket=null,localNetworkId=null,lastNetworkSend=0;
+const profileStorageKey='ruleverse-device-profile-v1';
+let playerKey=localStorage.getItem(profileStorageKey);
+if(!playerKey){playerKey=crypto.randomUUID();localStorage.setItem(profileStorageKey,playerKey)}
 const remotePlayers=new Map();
 function setNetworkStatus(message,count){
  const status=$('#connectionStatus');if(status)status.textContent=message;
@@ -100,8 +103,10 @@ function connectMultiplayer(){
   if(gameSocket)gameSocket.close();
   setNetworkStatus('Connecting to '+mapName+'...');
   gameSocket=new WebSocket(u.toString());
-  gameSocket.onopen=()=>{setNetworkStatus('Connected. Joining '+mapName+'...');gameSocket.send(JSON.stringify({type:'join',name:playerName,map:mapName}))};
+  gameSocket.onopen=()=>{setNetworkStatus('Connected. Joining '+mapName+'...');gameSocket.send(JSON.stringify({type:'join',name:playerName,map:mapName,playerKey}))};
   gameSocket.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
+   if(m.type==='profile'){level=Math.max(1,Number(m.level)||1);xp=Math.max(0,Number(m.xp)||0);$('#lobbyLevel').textContent='LEVEL '+level;$('#ruleCount').textContent='RULE SLOTS '+rules.length+'/'+slots();updateStats();if(m.earned)say('PROFILE SAVED · +'+m.earned+' XP',1000)}
+   if(m.type==='profile_error')setNetworkStatus(m.message||'Profile save unavailable.');
    if(m.type==='welcome'){localNetworkId=m.id;(m.players||[]).forEach(applyRemoteState);if(m.monster&&monster){monster.position.set(Number(m.monster.x)||0,0,Number(m.monster.z)||0);monsterHp=Number(m.monster.hp)||180;updateStats()}setNetworkStatus('Connected to global room.',1+remotePlayers.size)}
    if(m.type==='lobby_state'){
     if(m.matchStarted){setNetworkStatus('This city match is already running.');enterMatch();}
@@ -175,7 +180,7 @@ for(let i=0;i<2;i++){let bot=new THREE.Group();let torso=new THREE.Mesh(new THRE
 }
 let keys={},joyX=0,joyY=0;addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'){e.preventDefault();attack()}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);$('#attack').onclick=attack;$('#jump').onclick=()=>{if(started&&onGround){verticalVelocity=7.5;onGround=false}};
 function updateStats(){if(!started)return;$('#stats').innerHTML='LEVEL '+level+' · XP '+xp+' / '+(level*100)+'<br>HP '+Math.ceil(hp)+'<br>MONSTER '+Math.ceil(monsterHp||0)+' / 180'}
-function gainXP(amount,label){xp+=amount;while(xp>=level*100){xp-=level*100;level++;say('LEVEL UP! LEVEL '+level,2200)}$('#ruleCount').textContent='RULE SLOTS '+rules.length+'/'+slots();updateStats();if(label)say(label+' · +'+amount+' XP')}
+function gainXP(amount,label){if(gameSocket&&gameSocket.readyState===1){say('XP IS SAVED BY THE MATCH SERVER',900);return}xp+=amount;while(xp>=level*100){xp-=level*100;level++;say('LEVEL UP! LEVEL '+level,2200)}$('#ruleCount').textContent='RULE SLOTS '+rules.length+'/'+slots();updateStats();if(label)say(label+' · +'+amount+' XP')}
 function attack(){if(!started||attackCd>0)return;attackCd=.48;let hit=false;
  if(player&&gameSocket&&gameSocket.readyState===1){
   let nearest=null,nearestDistance=4.2;
