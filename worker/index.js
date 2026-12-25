@@ -91,6 +91,8 @@ export class GameRoom {
         p.rotation = this.number(msg.rotation, p.rotation, -Math.PI * 4, Math.PI * 4);
         p.level = Math.floor(this.number(msg.level, p.level, 1, 999));
         p.rule = ["", "fire", "speed", "gravity", "freeze", "shadow"].includes(msg.rule) ? msg.rule : "";
+        if (p.rule !== p.lastRule) { p.ruleStartedAt = now; p.ruleExpiresAt = p.rule ? now + 8000 : 0; p.lastRule = p.rule; }
+        else if (p.ruleExpiresAt && now >= p.ruleExpiresAt) { p.rule = ""; p.lastRule = ""; p.ruleExpiresAt = 0; }
         this.broadcast({ type: "state", player: p }, id);
         this.updateMonster(now);
       }
@@ -212,10 +214,24 @@ export class GameRoom {
     }
     const dx = target.x - this.monster.x, dz = target.z - this.monster.z;
     const distance = Math.sqrt(best);
-    if (distance > 1.8) {
+    const nowMs = now;
+    const nearbyRulePlayers = players.filter(p => p.rule && p.ruleExpiresAt > nowMs && (p.x-this.monster.x)**2 + (p.z-this.monster.z)**2 < 9*9);
+    const freezeCaster = nearbyRulePlayers.find(p => p.rule === "freeze");
+    const gravityCaster = nearbyRulePlayers.find(p => p.rule === "gravity");
+    if (freezeCaster) {
+      this.monster.effect = "freeze"; this.monster.effectUntil = freezeCaster.ruleExpiresAt;
+    } else if (gravityCaster) {
+      this.monster.effect = "gravity"; this.monster.effectUntil = gravityCaster.ruleExpiresAt;
+    } else { this.monster.effect = ""; this.monster.effectUntil = 0; }
+    if (freezeCaster) {
+      // Frozen monsters cannot move or begin a new attack while the effect lasts.
+      this.pendingMonsterAttack = null;
+    } else if (distance > 1.8) {
       if (distance > 2.35) this.pendingMonsterAttack = null;
       this.monster.x += dx / Math.max(distance, 0.001) * (this.monster.speed || 1.2) * dt;
-      this.monster.z += dz / Math.max(distance, 0.001) * 1.2 * dt;
+      const pull = gravityCaster ? 2.6 : 1.2;
+      this.monster.z += dz / Math.max(distance, 0.001) * pull * dt;
+      if (gravityCaster) this.monster.x += (gravityCaster.x-this.monster.x) / Math.max(Math.hypot(gravityCaster.x-this.monster.x, gravityCaster.z-this.monster.z),.001) * .9 * dt;
     } else {
       if (distance > 2.35) {
         this.pendingMonsterAttack = null;
@@ -226,7 +242,7 @@ export class GameRoom {
         const pending = this.pendingMonsterAttack;
         this.pendingMonsterAttack = null;
         this.lastMonsterAttack = now;
-        if (pending.targetId === target.id && distance <= 2.35) {
+        if (!freezeCaster && pending.targetId === target.id && distance <= 2.35) {
           target.hp = Math.max(0, target.hp - (this.monster.damage || 12));
           this.broadcast({ type: "monster_player_hit", targetId: target.id, hp: target.hp, damage: this.monster.damage || 12, monsterType: this.monster.type });
           if (target.hp === 0) {
@@ -236,7 +252,7 @@ export class GameRoom {
         }
       }
     }
-    this.broadcast({ type: "monster_state", monster: this.monster });
+    this.broadcast({ type: "monster_state", monster: this.monster, ruleEffect: this.monster.effect || "" });
   }
 
   number(value, fallback, min, max) {
