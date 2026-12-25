@@ -62,3 +62,8 @@ These remain prototype mechanics. Networked PvP/PvE hit checks are validated by 
 - Countdown state survives a room instance restart and resets after the last player disconnects.
 
 See [MULTIPLAYER.md](MULTIPLAYER.md) for the two-phone test steps. This is an early test prototype, not a production-ready public multiplayer game.
+
+
+## Persistent player progress (prototype)
+
+Online XP and levels are stored in a separate Cloudflare Durable Object profile namespace, so they are shared across all three city maps for the same browser/device save ID. The browser keeps that save ID in local storage. Clearing browser data or switching devices will lose access to this prototype profile; there is no account login or account recovery yet. Do not treat this as secure account authentication or a production anti-cheat system.
