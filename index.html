@@ -383,7 +383,7 @@ function spawnWeaponProjectile(target){
  const speed=selectedWeapon==='bow'?27:22;
  const targetPoint=target&&target.position?target.position.clone().add(new THREE.Vector3(0,1.05,0)):null;
  const travel=targetPoint?Math.min(.9,Math.max(.12,group.position.distanceTo(targetPoint)/speed)):.85;
- weaponProjectiles.push({mesh:group,target:targetPoint?target:null,targetPoint,velocity:direction.clone().multiplyScalar(speed),life:travel,maxLife:travel,weapon:selectedWeapon});
+ weaponProjectiles.push({mesh:group,target:targetPoint?target:null,targetPoint,velocity:direction.clone().multiplyScalar(speed),speed,life:travel,maxLife:travel,weapon:selectedWeapon});
 }
 function spawnProjectileImpact(position,weapon){
  const color=weapon==='bow'?0x9feaff:0x39bfff;
@@ -398,7 +398,7 @@ let weaponImpactEffects=[];
 function updateWeaponProjectiles(dt){
  for(let i=weaponProjectiles.length-1;i>=0;i--){
   const p=weaponProjectiles[i];p.life-=dt;
-  if(p.target&&p.target.position){p.targetPoint.set(p.target.position.x,p.target.position.y+1.05,p.target.position.z);const delta=p.targetPoint.clone().sub(p.mesh.position);const distance=delta.length();if(distance>.001){delta.normalize();p.mesh.position.addScaledVector(delta,Math.min(distance,(p.maxLife>0?p.mesh.position.distanceTo(p.targetPoint)/Math.max(.001,p.life):22)*dt));p.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),delta)}}
+  if(p.target&&p.target.position){p.targetPoint.set(p.target.position.x,p.target.position.y+1.05,p.target.position.z);const delta=p.targetPoint.clone().sub(p.mesh.position);const distance=delta.length();if(distance>.001){delta.normalize();p.mesh.position.addScaledVector(delta,Math.min(distance,p.speed*dt));p.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),delta)}}
   else p.mesh.position.addScaledVector(p.velocity,dt);
   const reached=p.targetPoint&&p.mesh.position.distanceTo(p.targetPoint)<.48;
   if(reached||p.life<=0){
