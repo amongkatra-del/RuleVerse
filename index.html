@@ -93,7 +93,7 @@ function connectMultiplayer(){
    }
    if(m.type==='pvp_respawn'){
     applyRemoteState(m.player);
-    if(m.player&&m.player.id===localNetworkId){hp=100;updateStats();say('YOU WERE DEFEATED · RESPAWNED',1300)}
+    if(m.player&&m.player.id===localNetworkId){hp=100;if(player)player.position.set(Number(m.player.x)||0,Number(m.player.y)||0,Number(m.player.z)||0);updateStats();say('YOU WERE DEFEATED · RESPAWNED',1300)}
     if(m.winnerId===localNetworkId)gainXP(60,'PLAYER DEFEATED');
    }
   };
