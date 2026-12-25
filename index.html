@@ -218,6 +218,26 @@ const hairBack=new THREE.Mesh(new THREE.SphereGeometry(.29,14,10),hairMat);hairB
 for(let side of [-1,1]){const lock=new THREE.Mesh(new THREE.ConeGeometry(.105,.48,8),hairMat);lock.position.set(side*.27,-.08,.03);lock.rotation.z=side*.12;playerHair.add(lock)}
 for(let n=0;n<7;n++){const spike=new THREE.Mesh(new THREE.ConeGeometry(.105,.34+(n%3)*.07,7),hairMat);const a=(n/7)*Math.PI*2;spike.position.set(Math.cos(a)*.22,.18,Math.sin(a)*.18);spike.rotation.x=Math.cos(a)*-.55;spike.rotation.z=Math.sin(a)*.55;playerHair.add(spike)}
 for(let side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.052,10,8),new THREE.MeshBasicMaterial({color:0x202638}));eye.position.set(side*.12,1.99,.285);eye.scale.set(1,.72,.5);player.add(eye);const brow=new THREE.Mesh(new THREE.BoxGeometry(.12,.025,.035),hairMat);brow.position.set(side*.12,2.08,.29);brow.rotation.z=side*.12;player.add(brow)}
+/* expressive anime face: layered eyes, irises, catchlights, nose and mouth */
+const eyeWhiteMat=new THREE.MeshStandardMaterial({color:0xfff8f2,roughness:.22});
+const irisMat=new THREE.MeshStandardMaterial({color:gender==='female'?0x55c9ff:0x3f91e8,metalness:.12,roughness:.2});
+const pupilMat=new THREE.MeshBasicMaterial({color:0x101522});
+const shineMat=new THREE.MeshBasicMaterial({color:0xffffff});
+for(const side of [-1,1]){
+ const white=new THREE.Mesh(new THREE.SphereGeometry(.092,16,12),eyeWhiteMat);white.scale.set(1.05,.72,.42);white.position.set(side*.125,1.99,.292);player.add(white);
+ const iris=new THREE.Mesh(new THREE.SphereGeometry(.057,14,12),irisMat);iris.scale.set(.82,1.18,.48);iris.position.set(side*.125,1.99,.328);player.add(iris);
+ const pupil=new THREE.Mesh(new THREE.SphereGeometry(.029,12,10),pupilMat);pupil.position.set(side*.125,1.99,.35);player.add(pupil);
+ const shine=new THREE.Mesh(new THREE.SphereGeometry(.018,8,8),shineMat);shine.position.set(side*.105,2.018,.366);player.add(shine);
+ const lid=new THREE.Mesh(new THREE.BoxGeometry(.19,.025,.025),hairMat);lid.position.set(side*.125,2.055,.306);lid.rotation.z=side*.07;player.add(lid);
+}
+const nose=new THREE.Mesh(new THREE.SphereGeometry(.027,8,8),skinMat);nose.scale.set(.72,.75,.55);nose.position.set(0,1.925,.302);player.add(nose);
+const mouth=new THREE.Mesh(new THREE.BoxGeometry(.075,.012,.012),new THREE.MeshBasicMaterial({color:0x8d4e56}));mouth.position.set(0,1.865,.296);player.add(mouth);
+/* layered fringe and armored shoulder silhouettes */
+for(let side of [-1,1]){
+ const fringe=new THREE.Mesh(new THREE.ConeGeometry(.095,.31,9),hairMat);fringe.position.set(side*.105,-.12,.245);fringe.rotation.x=-.22;fringe.rotation.z=side*.22;playerHair.add(fringe);
+ const pauldron=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),trimMat);pauldron.scale.set(1,.72,1.12);pauldron.position.set(side*.48,1.48,.015);player.add(pauldron);
+ const glove=new THREE.Mesh(new THREE.SphereGeometry(.145,12,10),darkMat);glove.position.set(side*.52,.88,.02);player.add(glove);
+}
 walkArm=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.5,5,10),limbMat);walkArm.position.set(-.5,1.25,0);walkArm.rotation.z=-.12;player.add(walkArm);
 const leftShoulder=new THREE.Mesh(new THREE.SphereGeometry(.19,12,10),trimMat);leftShoulder.position.set(-.48,1.48,0);player.add(leftShoulder);
 const leftHand=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),skinMat);leftHand.position.set(-.52,.89,.02);player.add(leftHand);
