@@ -28,3 +28,15 @@ This is a single-player local prototype. The lobby is not connected to a server,
 4. Add monster AI, multiple balanced maps and party/lobby flow.
 5. Expand the safe custom-rule system with server-side validation, cooldowns and balance limits.
 6. Test on Android devices and package for distribution.
+
+
+## Latest gameplay improvements
+
+- Added jump control and keyboard Space support.
+- Added basic collision checks so the player cannot walk through building blocks.
+- Improved melee range and hit feedback.
+- Added local training targets that can be defeated for XP (not networked PvP players).
+- Added distinct procedural layout variations for the three selected city maps.
+- Expanded the first rule effects: Fire improves hit damage, Speed improves movement, Freeze temporarily stops monster movement, Gravity slows the monster, and Shadow is a prototype stealth effect.
+
+These remain local prototype mechanics. They are not yet server-authoritative and do not create a global multiplayer session.
