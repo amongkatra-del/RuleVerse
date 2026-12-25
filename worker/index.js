@@ -69,7 +69,6 @@ export class GameRoom {
         target.hp = Math.max(0, target.hp - damage);
         this.broadcast({ type: "pvp_hit", attackerId: id, targetId, damage, hp: target.hp, targetName: target.name });
         if (target.hp === 0) {
-          attacker.level = Math.min(999, attacker.level + 1);
           target.hp = 100;
           target.x = 0; target.y = 0; target.z = 0;
           this.broadcast({ type: "pvp_respawn", player: target, winnerId: id });
