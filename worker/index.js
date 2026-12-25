@@ -225,6 +225,25 @@ export class GameRoom {
   }
 }
 
+export class PlayerProfiles {
+  constructor(state) { this.state = state; }
+  async fetch(request) {
+    if (request.method === "GET") {
+      const profile = await this.state.storage.get("profile") || { level: 1, xp: 0 };
+      return Response.json(profile);
+    }
+    if (request.method === "PUT") {
+      let profile;
+      try { profile = await request.json(); } catch { return new Response("Invalid profile", { status: 400 }); }
+      const level = Math.max(1, Math.min(999, Math.floor(Number(profile.level) || 1)));
+      const xp = Math.max(0, Math.min(level * 100 - 1, Math.floor(Number(profile.xp) || 0)));
+      await this.state.storage.put("profile", { level, xp });
+      return Response.json({ ok: true, level, xp });
+    }
+    return new Response("Method not allowed", { status: 405 });
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
