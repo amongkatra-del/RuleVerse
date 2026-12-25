@@ -39,7 +39,7 @@ This is a single-player local prototype. The lobby is not connected to a server,
 - Added distinct procedural layout variations for the three selected city maps.
 - Expanded the first rule effects: Fire improves hit damage, Speed improves movement, Freeze temporarily stops monster movement, Gravity slows the monster, and Shadow is a prototype stealth effect.
 
-These remain local prototype mechanics. They are not yet server-authoritative and do not create a global multiplayer session.
+These remain prototype mechanics. Combat is still client-side and is not server-authoritative.
 
 
 ## Multiplayer milestone (transport prototype)
@@ -50,4 +50,4 @@ These remain local prototype mechanics. They are not yet server-authoritative an
 - Added remote player avatar rendering and position/rotation/level/rule state synchronization.
 - Added `MULTIPLAYER.md` with deployment and two-device testing instructions.
 
-**Not live yet:** the Worker source is in GitHub but has not been deployed to a Cloudflare account. The lobby remains offline until a Worker URL is deployed and entered. This milestone synchronizes movement only; it does not yet implement accounts, persistent saves, server-authoritative monster AI, damage, PvP, anti-cheat, or matchmaking across separate map rooms.
+**Live test endpoint:** the Worker is deployed on Cloudflare and its workers.dev subdomain is enabled. The game lobby pre-fills the endpoint. This milestone synchronizes movement only; it does not yet implement accounts, persistent saves, server-authoritative monster AI, damage, PvP, anti-cheat, or matchmaking across separate map rooms.
