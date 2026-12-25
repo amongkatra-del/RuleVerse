@@ -47,7 +47,14 @@ export class GameRoom {
       if (msg.type === "join") {
         const name = String(msg.name || "Survivor").replace(/[^a-zA-Z0-9 _-]/g, "").trim().slice(0, 16) || "Survivor";
         const map = ["Ashfall City", "Neon Ruins", "Frost District"].includes(msg.map) ? msg.map : "Ashfall City";
-        entry.player = { id, name, map, x: 0, y: 0, z: 0, rotation: 0, level: 1, rule: "", hp: 100, lastAttack: 0 };
+        const playerKey = String(msg.playerKey || "").replace(/[^a-f0-9-]/gi, "").slice(0, 64);
+        if (!/^[a-f0-9-]{20,64}$/i.test(playerKey)) {
+          server.send(JSON.stringify({ type: "profile_error", message: "This device could not create a save ID. Reload and reconnect." }));
+          return;
+        }
+        const profile = await this.state.storage.get("profile:" + playerKey) || { level: 1, xp: 0 };
+        entry.player = { id, playerKey, name, map, x: 0, y: 0, z: 0, rotation: 0, level: profile.level || 1, rule: "", hp: 100, lastAttack: 0 };
+        server.send(JSON.stringify({ type: "profile", level: profile.level || 1, xp: profile.xp || 0 }));
         this.broadcast({ type: "presence", players: this.snapshot() });
         server.send(JSON.stringify({ type: "lobby_state", matchStarted: this.matchStarted, countdownEndsAt: this.countdownEndsAt }));
         return;
@@ -85,6 +92,7 @@ export class GameRoom {
         if (this.monster.hp === 0) {
           this.monster = { x: (Math.random() - .5) * 34, z: -12 - Math.random() * 22, hp: 180, maxHp: 180 };
           this.broadcast({ type: "monster_defeated", winnerId: id, monster: this.monster, reward: 60 });
+          await this.awardXP(attacker, 60);
         }
       }
       if (msg.type === "attack" && entry.player) {
@@ -105,6 +113,7 @@ export class GameRoom {
           target.hp = 100;
           target.x = 0; target.y = 0; target.z = 0;
           this.broadcast({ type: "pvp_respawn", player: target, winnerId: id });
+          await this.awardXP(attacker, 60);
         }
       }
       if (msg.type === "leave") server.close(1000, "left room");
@@ -143,6 +152,24 @@ export class GameRoom {
     }
     this.broadcast({ type: "match_countdown", endsAt: this.countdownEndsAt, seconds: remaining });
     await this.state.storage.setAlarm(now + 1000);
+  }
+
+  async awardXP(player, amount) {
+    if (!player || !player.playerKey) return;
+    const key = "profile:" + player.playerKey;
+    const profile = await this.state.storage.get(key) || { level: 1, xp: 0 };
+    profile.xp = Math.max(0, Number(profile.xp) || 0) + amount;
+    profile.level = Math.max(1, Number(profile.level) || 1);
+    while (profile.xp >= profile.level * 100) {
+      profile.xp -= profile.level * 100;
+      profile.level++;
+    }
+    player.level = profile.level;
+    await this.state.storage.put(key, profile);
+    const entry = [...this.clients.values()].find(v => v.player && v.player.id === player.id);
+    if (entry) {
+      try { entry.socket.send(JSON.stringify({ type: "profile", level: profile.level, xp: profile.xp, earned: amount })); } catch {}
+    }
   }
 
   updateMonster(now) {
