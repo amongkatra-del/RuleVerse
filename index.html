@@ -104,7 +104,7 @@ function connectMultiplayer(){
   gameSocket.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
    if(m.type==='welcome'){localNetworkId=m.id;(m.players||[]).forEach(applyRemoteState);if(m.monster&&monster){monster.position.set(Number(m.monster.x)||0,0,Number(m.monster.z)||0);monsterHp=Number(m.monster.hp)||180;updateStats()}setNetworkStatus('Connected to global room.',1+remotePlayers.size)}
    if(m.type==='lobby_state'){
-    if(m.matchStarted){setNetworkStatus('This city match is already running.');}
+    if(m.matchStarted){setNetworkStatus('This city match is already running.');enterMatch();}
     else if(m.countdownEndsAt>Date.now()){setNetworkStatus('Match countdown already running: '+Math.ceil((m.countdownEndsAt-Date.now())/1000)+' seconds.')}
    }
    if(m.type==='match_countdown'){
