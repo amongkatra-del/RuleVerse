@@ -40,7 +40,7 @@ export class GameRoom {
       if (msg.type === "join") {
         const name = String(msg.name || "Survivor").replace(/[^a-zA-Z0-9 _-]/g, "").trim().slice(0, 16) || "Survivor";
         const map = ["Ashfall City", "Neon Ruins", "Frost District"].includes(msg.map) ? msg.map : "Ashfall City";
-        entry.player = { id, name, map, x: 0, y: 0, z: 0, rotation: 0, level: 1, rule: "" };
+        entry.player = { id, name, map, x: 0, y: 0, z: 0, rotation: 0, level: 1, rule: "", hp: 100, lastAttack: 0 };
         this.broadcast({ type: "presence", players: this.snapshot() });
         return;
       }
@@ -53,6 +53,27 @@ export class GameRoom {
         p.level = Math.floor(this.number(msg.level, p.level, 1, 999));
         p.rule = ["", "fire", "speed", "gravity", "freeze", "shadow"].includes(msg.rule) ? msg.rule : "";
         this.broadcast({ type: "state", player: p }, id);
+      }
+      if (msg.type === "attack" && entry.player) {
+        const attacker = entry.player;
+        if (now - (attacker.lastAttack || 0) < 600) return;
+        attacker.lastAttack = now;
+        const targetId = String(msg.targetId || "");
+        const targetEntry = this.clients.get(targetId);
+        const target = targetEntry && targetEntry.player;
+        if (!target || target.map !== attacker.map || target.hp <= 0) return;
+        const dx = attacker.x - target.x;
+        const dz = attacker.z - target.z;
+        if (dx * dx + dz * dz > 4.2 * 4.2) return;
+        const damage = attacker.rule === "fire" ? 30 : 20;
+        target.hp = Math.max(0, target.hp - damage);
+        this.broadcast({ type: "pvp_hit", attackerId: id, targetId, damage, hp: target.hp, targetName: target.name });
+        if (target.hp === 0) {
+          attacker.level = Math.min(999, attacker.level + 1);
+          target.hp = 100;
+          target.x = 0; target.y = 0; target.z = 0;
+          this.broadcast({ type: "pvp_respawn", player: target, winnerId: id });
+        }
       }
       if (msg.type === "leave") server.close(1000, "left room");
     });
