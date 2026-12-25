@@ -29,3 +29,23 @@ The first test Worker has been deployed and its workers.dev endpoint enabled:
 The game lobby now pre-fills this endpoint. Open RuleVerse on two devices, choose the same city, enter the lobby, and tap **CONNECT TO GLOBAL LOBBY** on both. Then enter the match to see remote character movement.
 
 This is a small test server, not a production-ready global game service. Use it for controlled testing only; authentication, server-authoritative gameplay, abuse protection and load testing are still required.
+
+
+## PvP prototype update
+
+The room server now accepts `attack` messages and validates the target server-side:
+- Attacker and target must be in the same city room.
+- Target must be within 4.2 world units.
+- Server enforces a 600 ms attack cooldown.
+- Base damage is 20; Fire-rule damage is 30.
+- A defeated player is respawned by the room service, and the attacker receives a local prototype XP reward.
+
+This is an early test mechanic, not production anti-cheat. Movement is still client-reported, so speed/teleport exploits are possible until movement validation and authoritative simulation are added.
+
+### Two-device test
+
+1. Open the game client on two devices from the repository's `index.html` (the game client is not yet published as a public game URL).
+2. Select the same city on both devices and enter the lobby.
+3. Connect to the prefilled Multiplayer Server URL on both devices.
+4. Start the match on both devices. Move close to the other player's avatar and use Attack.
+5. Watch for the hit message and health reduction. If the other player is not visible, verify both devices chose the same city and reconnected after entering the lobby.
