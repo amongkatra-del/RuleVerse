@@ -39,7 +39,7 @@ The game client is still a prototype. A Cloudflare Durable Object room service i
 - Added distinct procedural layout variations for the three selected city maps.
 - Expanded the first rule effects: Fire improves hit damage, Speed improves movement, Freeze temporarily stops monster movement, Gravity slows the monster, and Shadow is a prototype stealth effect.
 
-These remain prototype mechanics. Combat is still client-side and is not server-authoritative.
+These remain prototype mechanics. Networked PvP/PvE hit checks are validated by the room server, but player movement, level progression, rule effects and local training targets are not yet fully authoritative.
 
 
 ## Multiplayer milestone (transport prototype)
@@ -50,7 +50,7 @@ These remain prototype mechanics. Combat is still client-side and is not server-
 - Added remote player avatar rendering and position/rotation/level/rule state synchronization.
 - Added `MULTIPLAYER.md` with deployment and two-device testing instructions.
 
-**Live test endpoint:** the Worker is deployed on Cloudflare and its workers.dev subdomain is enabled. The game lobby pre-fills the endpoint. The test service supports same-map player movement sync and a basic server-validated PvP hit event. It does not yet implement accounts, persistent saves, server-authoritative monster AI, robust anti-cheat, or matchmaking across separate map rooms.
+**Live test endpoint:** the Worker is deployed on Cloudflare and its workers.dev subdomain is enabled. The game lobby pre-fills the endpoint. The test service supports same-map movement sync, shared monster state, server-validated PvE/PvP hit events, and a synchronized match countdown. It does not yet implement accounts, persistent player saves, authoritative movement, robust anti-cheat, or matchmaking across separate map rooms.
 
 
 ## Shared online room features
