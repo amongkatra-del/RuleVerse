@@ -49,7 +49,25 @@ $('#colors').querySelectorAll('button').forEach(b=>b.onclick=()=>{outfit=b.datas
 document.querySelectorAll('.mapChoice').forEach(b=>b.onclick=()=>{mapName=b.dataset.map;document.querySelectorAll('.mapChoice').forEach(x=>x.classList.remove('selected'));b.classList.add('selected')});
 $('#create').onclick=()=>{playerName=$('#charName').value.trim()||'Survivor';$('#welcome').textContent='Welcome, '+playerName;$('#lobbyMap').textContent=mapName;createCard.classList.add('hidden');lobbyCard.classList.remove('hidden')};
 $('#backCreate').onclick=()=>{lobbyCard.classList.add('hidden');createCard.classList.remove('hidden')};
-$('#startMatch').onclick=()=>{lobbyCard.classList.add('hidden');screen.classList.add('hidden');hud.classList.remove('hidden');bottom.classList.remove('hidden');started=true;buildWorld();let n=5;const tick=()=>{say('MATCH STARTS IN '+n,900);if(n-->1)setTimeout(tick,1000);else say('SURVIVE THE CITY!',1800)};tick()};
+let matchEntered=false;
+function enterMatch(){
+ if(matchEntered)return;
+ matchEntered=true;
+ lobbyCard.classList.add('hidden');screen.classList.add('hidden');hud.classList.remove('hidden');bottom.classList.remove('hidden');
+ started=true;buildWorld();say('SURVIVE THE CITY!',1800);
+}
+function startOfflineCountdown(){
+ let n=5;const tick=()=>{say('MATCH STARTS IN '+n,900);if(n-->1)setTimeout(tick,1000);else enterMatch()};tick();
+}
+$('#startMatch').onclick=()=>{
+ if(gameSocket&&gameSocket.readyState===1){
+  $('#startMatch').disabled=true;
+  gameSocket.send(JSON.stringify({type:'start_match'}));
+  setNetworkStatus('Waiting for shared 5-second match countdown...');
+ }else{
+  enterMatch();
+ }
+};
 
 // --- RuleVerse WebSocket multiplayer client ---
 let gameSocket=null,localNetworkId=null,lastNetworkSend=0;
@@ -85,6 +103,19 @@ function connectMultiplayer(){
   gameSocket.onopen=()=>{setNetworkStatus('Connected. Joining '+mapName+'...');gameSocket.send(JSON.stringify({type:'join',name:playerName,map:mapName}))};
   gameSocket.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
    if(m.type==='welcome'){localNetworkId=m.id;(m.players||[]).forEach(applyRemoteState);if(m.monster&&monster){monster.position.set(Number(m.monster.x)||0,0,Number(m.monster.z)||0);monsterHp=Number(m.monster.hp)||180;updateStats()}setNetworkStatus('Connected to global room.',1+remotePlayers.size)}
+   if(m.type==='lobby_state'){
+    if(m.matchStarted){setNetworkStatus('This city match is already running.');}
+    else if(m.countdownEndsAt>Date.now()){setNetworkStatus('Match countdown already running: '+Math.ceil((m.countdownEndsAt-Date.now())/1000)+' seconds.')}
+   }
+   if(m.type==='match_countdown'){
+    const seconds=Number(m.seconds)||Math.max(1,Math.ceil((m.endsAt-Date.now())/1000));
+    setNetworkStatus('MATCH STARTS IN '+seconds+'...');
+    const startButton=$('#startMatch');if(startButton)startButton.disabled=true;
+   }
+   if(m.type==='match_start'){
+    setNetworkStatus('Match started! Entering city...');
+    enterMatch();
+   }
    if(m.type==='presence'){const active=new Set((m.players||[]).map(p=>p.id));for(const id of remotePlayers.keys())if(!active.has(id))removeRemote(id);(m.players||[]).forEach(applyRemoteState);setNetworkStatus('Live room · '+mapName,1+remotePlayers.size)}
    if(m.type==='state')applyRemoteState(m.player);
    if(m.type==='monster_state'&&m.monster&&monster){
