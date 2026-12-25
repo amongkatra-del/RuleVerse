@@ -13,6 +13,7 @@ export class GameRoom {
     this.monster = this.createMonster(0, -12);
     this.lastMonsterTick = Date.now();
     this.lastMonsterAttack = 0;
+    this.pendingMonsterAttack = null;
     this.matchStarted = false;
     this.countdownEndsAt = 0;
   }
@@ -210,13 +211,24 @@ export class GameRoom {
     if (distance > 1.8) {
       this.monster.x += dx / Math.max(distance, 0.001) * (this.monster.speed || 1.2) * dt;
       this.monster.z += dz / Math.max(distance, 0.001) * 1.2 * dt;
-    } else if (now - this.lastMonsterAttack > 1100) {
-      this.lastMonsterAttack = now;
-      target.hp = Math.max(0, target.hp - (this.monster.damage || 12));
-      this.broadcast({ type: "monster_player_hit", targetId: target.id, hp: target.hp, damage: this.monster.damage || 12 });
-      if (target.hp === 0) {
-        target.hp = 100; target.x = 0; target.y = 0; target.z = 5;
-        this.broadcast({ type: "monster_player_respawn", player: target });
+    } else {
+      if (distance > 2.35) {
+        this.pendingMonsterAttack = null;
+      } else if (!this.pendingMonsterAttack && now - this.lastMonsterAttack > 1100) {
+        this.pendingMonsterAttack = { targetId: target.id, resolveAt: now + 480 };
+        this.broadcast({ type: "monster_attack_windup", targetId: target.id, monsterType: this.monster.type, resolveAt: now + 480 });
+      } else if (this.pendingMonsterAttack && now >= this.pendingMonsterAttack.resolveAt) {
+        const pending = this.pendingMonsterAttack;
+        this.pendingMonsterAttack = null;
+        this.lastMonsterAttack = now;
+        if (pending.targetId === target.id && distance <= 2.35) {
+          target.hp = Math.max(0, target.hp - (this.monster.damage || 12));
+          this.broadcast({ type: "monster_player_hit", targetId: target.id, hp: target.hp, damage: this.monster.damage || 12, monsterType: this.monster.type });
+          if (target.hp === 0) {
+            target.hp = 100; target.x = 0; target.y = 0; target.z = 5;
+            this.broadcast({ type: "monster_player_respawn", player: target });
+          }
+        }
       }
     }
     this.broadcast({ type: "monster_state", monster: this.monster });
