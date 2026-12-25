@@ -49,3 +49,24 @@ This is an early test mechanic, not production anti-cheat. Movement is still cli
 3. Connect to the prefilled Multiplayer Server URL on both devices.
 4. Start the match on both devices. Move close to the other player's avatar and use Attack.
 5. Watch for the hit message and health reduction. If the other player is not visible, verify both devices chose the same city and reconnected after entering the lobby.
+
+
+## Shared monster AI and PvE test
+
+The Cloudflare Durable Object now owns one shared monster per city room:
+- All connected players in the same city receive the same monster position and health.
+- On player movement updates, the server advances the monster toward the nearest living player.
+- The server applies monster contact damage and sends health/respawn events.
+- Player attacks against the monster are range-checked and damage shared server-side monster health.
+- Defeating the shared monster awards the attacker 60 prototype XP and respawns the monster at a new position.
+- The HUD shows the synchronized monster health while connected.
+
+### Test with two phones
+
+1. Open the game on two phones, choose the same city, and connect both to the Cloudflare Worker.
+2. Start a match on both phones. Move one player around; the monster should follow the nearest player in that shared room on both screens.
+3. Let the monster reach a player; that player's HP should decrease on their screen.
+4. Stand close to the monster and press Attack. Both phones should show its health changing.
+5. Defeat it together; the attacker should receive the prototype XP reward and the monster should respawn.
+
+This is an early shared PvE milestone. Monster simulation advances when player state messages arrive; it is not yet an independent alarm-driven simulation. Room state is in memory, movement is client-reported, and production persistence, authentication, robust anti-cheat, pathfinding around buildings, and load testing are still needed.
