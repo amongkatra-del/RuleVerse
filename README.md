@@ -1,0 +1,30 @@
+# RuleVerse
+
+RuleVerse is a third-person 3D survival/action game prototype designed mobile-first.
+
+## Current playable prototype
+
+- Character setup: male/female presentation choice, character name, outfit colour.
+- Lobby screen and three selectable ruined-city environments.
+- Third-person 3D training match with ruined buildings, rubble and a monster enemy.
+- Basic movement, attack, health, XP and level progression.
+- Rule creation panel with an in-game virtual keyboard.
+- Supported starter rules: fire, speed, gravity and freeze.
+- Rule slots unlock at levels 1, 5, 10 and 15.
+
+## Run locally
+
+Open `index.html` in a modern browser with an internet connection. The Three.js library is loaded from jsDelivr, so the first prototype requires internet access.
+
+## Important development status
+
+This is a single-player local prototype. The lobby is not connected to a server, training dummies are not real players, and there is no global matchmaking, account system, persistent progression, PvP networking, anti-cheat, or Android APK yet. Those require a multiplayer backend, server-authoritative game logic, testing and deployment.
+
+## Roadmap
+
+1. Improve the 3D character, animation, combat feedback and map collision.
+2. Build secure account and progression persistence.
+3. Add authoritative multiplayer sessions, matchmaking, player synchronization and PvP.
+4. Add monster AI, multiple balanced maps and party/lobby flow.
+5. Expand the safe custom-rule system with server-side validation, cooldowns and balance limits.
+6. Test on Android devices and package for distribution.
