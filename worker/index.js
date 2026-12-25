@@ -12,6 +12,8 @@ export class GameRoom {
     this.monster = { x: 0, z: -12, hp: 180, maxHp: 180 };
     this.lastMonsterTick = Date.now();
     this.lastMonsterAttack = 0;
+    this.matchStarted = false;
+    this.countdownEndsAt = 0;
   }
 
   async fetch(request) {
@@ -45,6 +47,16 @@ export class GameRoom {
         const map = ["Ashfall City", "Neon Ruins", "Frost District"].includes(msg.map) ? msg.map : "Ashfall City";
         entry.player = { id, name, map, x: 0, y: 0, z: 0, rotation: 0, level: 1, rule: "", hp: 100, lastAttack: 0 };
         this.broadcast({ type: "presence", players: this.snapshot() });
+        server.send(JSON.stringify({ type: "lobby_state", matchStarted: this.matchStarted, countdownEndsAt: this.countdownEndsAt }));
+        return;
+      }
+      if (msg.type === "start_match" && entry.player) {
+        if (!this.matchStarted && !this.countdownEndsAt) {
+          this.countdownEndsAt = now + 5000;
+          this.state.storage.put("countdownEndsAt", this.countdownEndsAt);
+          this.state.storage.setAlarm(now + 1000);
+          this.broadcast({ type: "match_countdown", endsAt: this.countdownEndsAt, seconds: 5 });
+        }
         return;
       }
       if (msg.type === "state" && entry.player) {
@@ -103,6 +115,25 @@ export class GameRoom {
     server.addEventListener("close", cleanup);
     server.addEventListener("error", cleanup);
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  async alarm() {
+    const savedStarted = await this.state.storage.get("matchStarted");
+    const savedEndsAt = await this.state.storage.get("countdownEndsAt");
+    if (savedStarted) this.matchStarted = true;
+    if (Number.isFinite(savedEndsAt)) this.countdownEndsAt = savedEndsAt;
+    if (this.matchStarted || !this.countdownEndsAt) return;
+    const now = Date.now();
+    const remaining = Math.ceil((this.countdownEndsAt - now) / 1000);
+    if (remaining <= 0) {
+      this.matchStarted = true;
+      this.countdownEndsAt = 0;
+      await this.state.storage.put({ matchStarted: true, countdownEndsAt: 0 });
+      this.broadcast({ type: "match_start" });
+      return;
+    }
+    this.broadcast({ type: "match_countdown", endsAt: this.countdownEndsAt, seconds: remaining });
+    await this.state.storage.setAlarm(now + 1000);
   }
 
   updateMonster(now) {
