@@ -52,7 +52,10 @@ export class GameRoom {
           server.send(JSON.stringify({ type: "profile_error", message: "This device could not create a save ID. Reload and reconnect." }));
           return;
         }
-        const profile = await this.state.storage.get("profile:" + playerKey) || { level: 1, xp: 0 };
+        const profileId = this.env.PLAYER_PROFILES.idFromName(playerKey);
+        const profileStub = this.env.PLAYER_PROFILES.get(profileId);
+        const profileResponse = await profileStub.fetch("https://profiles.internal/profile");
+        const profile = profileResponse.ok ? await profileResponse.json() : { level: 1, xp: 0 };
         entry.player = { id, playerKey, name, map, x: 0, y: 0, z: 0, rotation: 0, level: profile.level || 1, rule: "", hp: 100, lastAttack: 0 };
         server.send(JSON.stringify({ type: "profile", level: profile.level || 1, xp: profile.xp || 0 }));
         this.broadcast({ type: "presence", players: this.snapshot() });
@@ -156,8 +159,10 @@ export class GameRoom {
 
   async awardXP(player, amount) {
     if (!player || !player.playerKey) return;
-    const key = "profile:" + player.playerKey;
-    const profile = await this.state.storage.get(key) || { level: 1, xp: 0 };
+    const profileId = this.env.PLAYER_PROFILES.idFromName(player.playerKey);
+    const profileStub = this.env.PLAYER_PROFILES.get(profileId);
+    const profileResponse = await profileStub.fetch("https://profiles.internal/profile");
+    const profile = profileResponse.ok ? await profileResponse.json() : { level: 1, xp: 0 };
     profile.xp = Math.max(0, Number(profile.xp) || 0) + amount;
     profile.level = Math.max(1, Number(profile.level) || 1);
     while (profile.xp >= profile.level * 100) {
@@ -165,7 +170,11 @@ export class GameRoom {
       profile.level++;
     }
     player.level = profile.level;
-    await this.state.storage.put(key, profile);
+    await profileStub.fetch("https://profiles.internal/profile", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(profile)
+    });
     const entry = [...this.clients.values()].find(v => v.player && v.player.id === player.id);
     if (entry) {
       try { entry.socket.send(JSON.stringify({ type: "profile", level: profile.level, xp: profile.xp, earned: amount })); } catch {}
