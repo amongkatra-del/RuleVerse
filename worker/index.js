@@ -9,11 +9,22 @@ export class GameRoom {
     this.env = env;
     this.clients = new Map();
     this.lastMessage = new WeakMap();
-    this.monster = { x: 0, z: -12, hp: 180, maxHp: 180 };
+    this.monsterKills = 0;
+    this.monster = this.createMonster(0, -12);
     this.lastMonsterTick = Date.now();
     this.lastMonsterAttack = 0;
     this.matchStarted = false;
     this.countdownEndsAt = 0;
+  }
+
+  createMonster(x, z) {
+    const boss = this.monsterKills > 0 && this.monsterKills % 5 === 0;
+    const types = boss ? { type: 'CITY_BOSS', name: 'Ruin Brute', hp: 900, speed: 0.85, damage: 24, reward: 250 } : [
+      { type: 'STALKER', name: 'Stalker', hp: 180, speed: 1.2, damage: 12, reward: 60 },
+      { type: 'SPRINTER', name: 'Sprinter', hp: 130, speed: 2.0, damage: 9, reward: 70 },
+      { type: 'BRUTE', name: 'Brute', hp: 320, speed: 0.75, damage: 20, reward: 90 }
+    ][this.monsterKills % 3];
+    return { x, z, ...types, maxHp: types.hp };
   }
 
   async fetch(request) {
@@ -93,9 +104,11 @@ export class GameRoom {
         this.monster.hp = Math.max(0, this.monster.hp - damage);
         this.broadcast({ type: "monster_state", monster: this.monster, attackerId: id, damage });
         if (this.monster.hp === 0) {
-          this.monster = { x: (Math.random() - .5) * 34, z: -12 - Math.random() * 22, hp: 180, maxHp: 180 };
-          this.broadcast({ type: "monster_defeated", winnerId: id, monster: this.monster, reward: 60 });
-          await this.awardXP(attacker, 60);
+          const defeated = this.monster;
+          this.monsterKills++;
+          this.monster = this.createMonster((Math.random() - .5) * 34, -12 - Math.random() * 22);
+          this.broadcast({ type: "monster_defeated", winnerId: id, defeated, monster: this.monster, reward: defeated.reward });
+          await this.awardXP(attacker, defeated.reward);
         }
       }
       if (msg.type === "attack" && entry.player) {
@@ -128,7 +141,7 @@ export class GameRoom {
       if (this.clients.size === 0) {
         this.matchStarted = false;
         this.countdownEndsAt = 0;
-        this.monster = { x: 0, z: -12, hp: 180, maxHp: 180 };
+        this.monster = this.createMonster(0, -12);
         await this.state.storage.put({ matchStarted: false, countdownEndsAt: 0 });
         await this.state.storage.deleteAlarm();
       }
@@ -195,12 +208,12 @@ export class GameRoom {
     const dx = target.x - this.monster.x, dz = target.z - this.monster.z;
     const distance = Math.sqrt(best);
     if (distance > 1.8) {
-      this.monster.x += dx / Math.max(distance, 0.001) * 1.2 * dt;
+      this.monster.x += dx / Math.max(distance, 0.001) * (this.monster.speed || 1.2) * dt;
       this.monster.z += dz / Math.max(distance, 0.001) * 1.2 * dt;
     } else if (now - this.lastMonsterAttack > 1100) {
       this.lastMonsterAttack = now;
-      target.hp = Math.max(0, target.hp - 12);
-      this.broadcast({ type: "monster_player_hit", targetId: target.id, hp: target.hp, damage: 12 });
+      target.hp = Math.max(0, target.hp - (this.monster.damage || 12));
+      this.broadcast({ type: "monster_player_hit", targetId: target.id, hp: target.hp, damage: this.monster.damage || 12 });
       if (target.hp === 0) {
         target.hp = 100; target.x = 0; target.y = 0; target.z = 5;
         this.broadcast({ type: "monster_player_respawn", player: target });
