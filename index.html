@@ -128,6 +128,17 @@ function makeRemotePlayer(p){
   (group.userData.arms|| (group.userData.arms=[])).push(arm);
   (group.userData.legs|| (group.userData.legs=[])).push(leg);
  }
+ // Remote avatars use the same readable anime language: large eyes, fringe and layered shoulder guards.
+ const remoteEyeWhite=new THREE.MeshToonMaterial({color:0xfff8f3});
+ const remoteIris=new THREE.MeshToonMaterial({color:0x56c9ff,emissive:0x124c78,emissiveIntensity:.25});
+ for(const side of [-1,1]){
+  add(group,new THREE.SphereGeometry(.073,12,10),remoteEyeWhite,side*.12,1.99,.292,1,.76,.48);
+  add(group,new THREE.SphereGeometry(.043,12,10),remoteIris,side*.12,1.99,.326,.86,1.1,.5);
+  add(group,new THREE.SphereGeometry(.018,8,8),new THREE.MeshBasicMaterial({color:0xffffff}),side*.105,2.014,.35);
+  add(group,new THREE.ConeGeometry(.075,.25,8),hair,side*.11,2.25,.17,1,1,1,0,0,side*.18);
+  add(group,new THREE.SphereGeometry(.2,12,10),trim,side*.43,1.55,.03,1.1,.68,1);
+ }
+ add(group,new THREE.OctahedronGeometry(.1,1),trim,0,1.42,.36,.8,1,.55);
  const tag=document.createElement('div');tag.textContent=p.name||'Player';tag.style.cssText='position:absolute;color:white;font:700 11px system-ui;text-shadow:0 1px 4px #000;pointer-events:none';
  group.userData.playerName=p.name||'Player';group.userData.nameTag=tag;group.userData.torso=torso;group.userData.head=head;group.userData.phase=Math.random()*6.28;group.userData.targetPosition=new THREE.Vector3();
  applyAnimeStyle(group);scene.add(group);remotePlayers.set(p.id,group);return group;
