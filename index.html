@@ -130,7 +130,7 @@ function makeRemotePlayer(p){
  }
  const tag=document.createElement('div');tag.textContent=p.name||'Player';tag.style.cssText='position:absolute;color:white;font:700 11px system-ui;text-shadow:0 1px 4px #000;pointer-events:none';
  group.userData.playerName=p.name||'Player';group.userData.nameTag=tag;group.userData.torso=torso;group.userData.head=head;group.userData.phase=Math.random()*6.28;group.userData.targetPosition=new THREE.Vector3();
- scene.add(group);remotePlayers.set(p.id,group);return group;
+ applyAnimeStyle(group);scene.add(group);remotePlayers.set(p.id,group);return group;
 }
 function applyRemoteState(p){
  if(!p||!p.id||p.id===localNetworkId)return;
@@ -231,7 +231,25 @@ const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.9});function cub
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(190,190),mat(0x292324));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
 let player,monster,monsterBody,targetRing=null,lockedTarget=null,cameraYaw=0,cameraPitch=.34,cameraDrag=null,playerBody=null,playerHead=null,playerHair=null,walkArm=null,playerLegs=[],attackArm=null,attackAnim=0,walkPhase=0,slashEffect=null,slashTimer=0,trainingBots=[],botHealth=[],worldBuilt=false,monsterMaxHp=180,monsterType='STALKER',monsterAnimTime=0,monsterAttackAnim=0,monsterWindupAnim=0,monsterHitAnim=0,playerHitAnim=0,monsterMoving=false;
 let demonFormTimer=0,demonFace=null;let monsterRuleAura=null;const obstacles=[];let verticalVelocity=0,onGround=true,monsterAttackTimer=0,damageFlash=0,locomotionBlend=0,landingAnim=0,wasAirborne=false;
-function setMonsterType(data){if(!data)return;monsterHp=Math.max(0,Number(data.hp)||0);monsterMaxHp=Math.max(1,Number(data.maxHp)||180);monsterType=String(data.name||data.type||'STALKER');if(monsterBody){const style={STALKER:[0x632f3b,1],SPRINTER:[0x3b8d8a,.82],BRUTE:[0x80552d,1.35],CITY_BOSS:[0x8a2c71,2.0]}[data.type]||[0x632f3b,1];monsterBody.material.color.setHex(data.effect==='freeze'?0x7deaff:data.effect==='gravity'?0x9b70ff:style[0]);if(monsterRuleAura){monsterRuleAura.visible=data.effect==='freeze'||data.effect==='gravity';monsterRuleAura.material.color.setHex(data.effect==='freeze'?0x75eaff:0xb27aff);monsterRuleAura.material.emissive.setHex(data.effect==='freeze'?0x1689b8:0x6624b5)}monster.scale.setScalar(style[1]);(monster.userData.wings||[]).forEach(w=>{w.visible=data.type==='CITY_BOSS'||data.type==='BRUTE';w.scale.setScalar(data.type==='CITY_BOSS'?1.8:1)})}const boss=data.type==='CITY_BOSS';$('#bossHud').classList.toggle('hidden',!boss);$('#bossFill').style.width=(Math.max(0,monsterHp)/monsterMaxHp*100)+'%';$('#bossName').textContent=(monsterType+' · '+Math.ceil(monsterHp)+' / '+monsterMaxHp).toUpperCase();updateStats()}
+function setMonsterType(data){
+ if(!data)return;
+ monsterHp=Math.max(0,Number(data.hp)||0);monsterMaxHp=Math.max(1,Number(data.maxHp)||180);
+ const type=String(data.type||'STALKER').toUpperCase();monsterType=String(data.name||type);
+ const style={STALKER:[0x7a3144,1],SPRINTER:[0x258e91,.9],BRUTE:[0x8a5b30,1.08],CITY_BOSS:[0x792d75,1.22]}[type]||[0x7a3144,1];
+ const form=monster&&monster.userData.forms?monster.userData.forms[type]:null;
+ if(monster&&monster.userData.forms){
+  Object.entries(monster.userData.forms).forEach(([key,value])=>{value.group.visible=key===type});
+  if(form){monsterBody=form.body;monster.userData.limbs=form.limbs;monster.userData.wings=form.wings||[]}
+ }
+ if(monsterBody){
+  monsterBody.material.color.setHex(data.effect==='freeze'?0x7deaff:data.effect==='gravity'?0x9b70ff:style[0]);
+  monsterBody.material.emissive.setHex(data.effect==='freeze'?0x1689b8:data.effect==='gravity'?0x6624b5:0x000000);
+  monsterBody.material.emissiveIntensity=data.effect?0.8:0;
+ }
+ if(monsterRuleAura){monsterRuleAura.visible=data.effect==='freeze'||data.effect==='gravity';monsterRuleAura.material.color.setHex(data.effect==='freeze'?0x75eaff:0xb27aff);monsterRuleAura.material.emissive.setHex(data.effect==='freeze'?0x1689b8:0x6624b5)}
+ if(monster)monster.scale.setScalar(style[1]);
+ const boss=type==='CITY_BOSS';$('#bossHud').classList.toggle('hidden',!boss);$('#bossFill').style.width=(Math.max(0,monsterHp)/monsterMaxHp*100)+'%';$('#bossName').textContent=(monsterType+' · '+Math.ceil(monsterHp)+' / '+monsterMaxHp).toUpperCase();updateStats()
+}
 let monsterDeathTimer=0,pendingMonsterRespawn=null,monsterDeathParticles=[];
 function spawnMonsterDefeatBurst(origin,isBoss){
  const count=isBoss?30:18;
@@ -269,6 +287,19 @@ function updateMonsterDeath(dt){
    monster.traverse(o=>{if(o.isMesh&&o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{m.transparent=false;m.opacity=1})}});
    setMonsterType(next);
   }
+ }
+}
+function applyAnimeStyle(root){
+ if(!root)return;
+ const outlineMat=new THREE.MeshBasicMaterial({color:0x171321,side:THREE.BackSide,depthWrite:true});
+ const meshes=[];root.traverse(o=>{if(o.isMesh&&!o.userData.animeOutline)meshes.push(o)});
+ for(const mesh of meshes){
+  if(mesh.material&&mesh.material.isMeshStandardMaterial){
+   const old=mesh.material;
+   const toon=new THREE.MeshToonMaterial({color:old.color?old.color.clone():0xffffff,emissive:old.emissive?old.emissive.clone():0x000000,emissiveIntensity:old.emissiveIntensity||0,transparent:old.transparent||false,opacity:old.opacity==null?1:old.opacity,side:old.side,depthWrite:old.depthWrite,metalness:0,roughness:1});
+   mesh.material=toon;
+  }
+  const outline=new THREE.Mesh(mesh.geometry,outlineMat);outline.scale.setScalar(1.045);outline.renderOrder=-1;outline.userData.animeOutline=true;mesh.add(outline);
  }
 }
 function buildWorld(){if(worldBuilt)return;worldBuilt=true;const palettes=mapName==='Neon Ruins'?[0x353c58,0x4d4262,0x343c50,0x5c4b62]:mapName==='Frost District'?[0x526879,0x657987,0x455d6d,0x66727c]:[0x454c52,0x5a5551,0x66615b,0x39434a];for(let i=0;i<(mobileMode?34:58);i++){let x,z,w,h,d;if(mapName==='Neon Ruins'){let angle=Math.random()*Math.PI*2,rad=13+Math.random()*43;x=Math.cos(angle)*rad;z=Math.sin(angle)*rad;w=3+Math.random()*5;d=3+Math.random()*5;h=8+Math.random()*22}else if(mapName==='Frost District'){x=(Math.random()-.5)*112;z=(Math.random()-.5)*112;w=6+Math.random()*9;d=6+Math.random()*9;h=3+Math.random()*9}else{x=(Math.random()-.5)*112;z=(Math.random()-.5)*112;w=3+Math.random()*6;d=3+Math.random()*6;h=3+Math.random()*16}if(Math.abs(x)<10&&Math.abs(z)<14)continue;cube(x,h/2,z,w,h,d,palettes[i%4],Math.random()*.25);if(Math.random()>.45)cube(x+(Math.random()-.5)*w,h+.2,z,w*.6,.45,d*.6,0x292f34)}for(let i=0;i<(mapName==='Frost District'?42:28);i++){let x=(Math.random()-.5)*75,z=(Math.random()-.5)*75;if(Math.abs(x)<8&&Math.abs(z)<10)continue;cube(x,.25,z,1+Math.random()*2,.4+Math.random(),1+Math.random()*2,mapName==='Frost District'?0x9aabb5:0x77736b,Math.random()*2)}
@@ -364,12 +395,86 @@ for(const side of [-1,1]){
  const mark=new THREE.Mesh(new THREE.ConeGeometry(.018,.16,5),demonHornMat);mark.position.set(side*.235,-.105,.27);mark.rotation.z=side*.55;mark.rotation.x=Math.PI/2;demonFace.add(mark);
 }
 const demonCrown=new THREE.Mesh(new THREE.TorusGeometry(.23,.018,6,18),new THREE.MeshBasicMaterial({color:0xff263b,transparent:true,opacity:.72}));demonCrown.position.set(0,.32,-.015);demonCrown.rotation.x=Math.PI/2;demonFace.add(demonCrown);
-monster=new THREE.Group();scene.add(monster);monster.position.set(0,0,-12);monsterBody=new THREE.Mesh(new THREE.CapsuleGeometry(.75,1.2,4,8),mat(0x632f3b));monsterBody.position.y=1.35;monsterBody.castShadow=true;monster.add(monsterBody);monster.userData.limbs=[];for(const side of [-1,1])for(const front of [-1,1]){const limb=new THREE.Mesh(new THREE.CapsuleGeometry(.17,.62,3,7),mat(0x30202a));limb.position.set(side*.48,.62,front*.34);limb.rotation.x=front*.18;limb.castShadow=true;monster.add(limb);monster.userData.limbs.push(limb)}let mh=new THREE.Mesh(new THREE.SphereGeometry(.58,14,12),mat(0x8c3a42));mh.position.y=2.45;monster.add(mh);for(const x of [-.2,.2]){let e=new THREE.Mesh(new THREE.SphereGeometry(.09,8,8),mat(0xff3322));e.position.set(x,2.5,.48);monster.add(e)}
-const wingMat=new THREE.MeshStandardMaterial({color:0x24151d,side:THREE.DoubleSide,roughness:.82});
-for(const side of [-1,1]){const wing=new THREE.Group();const membrane=new THREE.Mesh(new THREE.BufferGeometry(),wingMat);const verts=new Float32Array([0,0,0,side*2.8,1.9,-.15,side*3.6,-.25,-.4,0,-.15,-.2,side*3.6,-.25,-.4,side*2.1,-1.15,-.25]);membrane.geometry.setAttribute('position',new THREE.BufferAttribute(verts,3));membrane.geometry.computeVertexNormals();wing.add(membrane);const spar=new THREE.Mesh(new THREE.CylinderGeometry(.055,.12,3.5,6),mat(0x130f15));spar.position.set(side*1.65,.35,-.12);spar.rotation.z=side*.95;wing.add(spar);wing.position.set(side*.55,2.15,-.25);monster.add(wing);monster.userData.wings=monster.userData.wings||[];monster.userData.wings.push(wing)}
-for(let side of [-1,1]){const horn=new THREE.Mesh(new THREE.ConeGeometry(.16,.9,6),mat(0x100e14));horn.position.set(side*.36,2.95,-.04);horn.rotation.z=side*.32;monster.add(horn)}
-const tail=new THREE.Mesh(new THREE.ConeGeometry(.3,2.6,7),mat(0x21151b));tail.rotation.x=Math.PI/2;tail.position.set(0,.8,-1.7);monster.add(tail);
-monsterRuleAura=new THREE.Mesh(new THREE.TorusGeometry(1.18,.045,8,36),new THREE.MeshStandardMaterial({color:0xb27aff,emissive:0x6624b5,emissiveIntensity:1.5,transparent:true,opacity:.85}));monsterRuleAura.rotation.x=Math.PI/2;monsterRuleAura.position.y=.12;monsterRuleAura.visible=false;monster.add(monsterRuleAura);
+applyAnimeStyle(player);
+monster=new THREE.Group();scene.add(monster);monster.position.set(0,0,-12);monster.userData.forms={};
+const mmat=(color,emissive=0)=>new THREE.MeshToonMaterial({color,emissive,emissiveIntensity:emissive?1.4:0});
+const mpart=(parent,geo,material,x,y,z,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m};
+const makeMonsterForm=(type)=>{
+ const g=new THREE.Group(),limbs=[],wings=[];let body,base,armor,edge,eye,claw;
+ if(type==='STALKER'){
+  base=mmat(0x6f293c);armor=mmat(0x351b2b);edge=mmat(0xa74c55);eye=mmat(0xff3b35,0xff180d);claw=mmat(0x17121d);
+  body=mpart(g,new THREE.CapsuleGeometry(.53,.92,6,12),base,0,1.35,0,1.12,1.05,.83,-.12);
+  mpart(g,new THREE.SphereGeometry(.42,18,14),armor,0,1.48,.26,1.25,.8,.72);
+  mpart(g,new THREE.SphereGeometry(.39,18,14),base,0,2.25,.18,1.05,.9,.9);
+  mpart(g,new THREE.ConeGeometry(.17,.48,9),armor,0,2.15,.55,1,1,1,Math.PI/2);
+  for(const side of [-1,1]){
+   mpart(g,new THREE.SphereGeometry(.075,12,10),eye,side*.17,2.32,.48,1.1,.8,.55);
+   mpart(g,new THREE.ConeGeometry(.13,.48,7),claw,side*.28,2.62,-.02,1,1,1,0,0,-side*.28);
+   mpart(g,new THREE.ConeGeometry(.12,.4,7),edge,side*.42,1.82,-.12,1,1,1,0,0,side*.45);
+  }
+  for(let i=0;i<5;i++)mpart(g,new THREE.ConeGeometry(.12,.46,6),armor,(i-2)*.2,1.95,-.43,1,1,1,-.45);
+  for(const side of [-1,1])for(const front of [-1,1]){
+   const limb=new THREE.Group();limb.position.set(side*.43,.78,front*.28);
+   mpart(limb,new THREE.CapsuleGeometry(.14,.48,4,8),armor,0,-.12,0,1,1,1,front*.18);
+   mpart(limb,new THREE.CapsuleGeometry(.095,.36,4,8),base,0,-.48,.04);
+   for(let c=0;c<3;c++)mpart(limb,new THREE.ConeGeometry(.045,.23,6),claw,(c-1)*.09,-.72,.18);
+   g.add(limb);limbs.push(limb);
+  }
+  const tail=mpart(g,new THREE.ConeGeometry(.19,1.35,8),armor,0,.72,-.85,1,1,1,Math.PI/2);
+ }else if(type==='SPRINTER'){
+  base=mmat(0x25888d);armor=mmat(0x153b4b);edge=mmat(0x6ce6dc);eye=mmat(0xc7ffff,0x35eaff);claw=mmat(0x122735);
+  body=mpart(g,new THREE.CapsuleGeometry(.36,1.15,6,12),base,0,1.5,0,.82,1.2,.72,-.18);
+  mpart(g,new THREE.SphereGeometry(.31,16,12),armor,0,2.48,.14,.9,1.08,.85);
+  mpart(g,new THREE.ConeGeometry(.13,.48,7),edge,0,2.78,.1,1,1,1,-.25);
+  mpart(g,new THREE.ConeGeometry(.12,.75,7),armor,0,1.65,-.48,1,1,1,-Math.PI/2);
+  for(const side of [-1,1]){
+   mpart(g,new THREE.SphereGeometry(.06,12,10),eye,side*.13,2.53,.405,1,.85,.55);
+   mpart(g,new THREE.ConeGeometry(.09,.48,7),edge,side*.24,2.35,-.05,1,1,1,0,0,-side*.4);
+   const arm=new THREE.Group();arm.position.set(side*.35,1.78,0);mpart(arm,new THREE.CapsuleGeometry(.09,.55,4,8),armor,0,-.24,0,1,1,1,0,0,side*.12);mpart(arm,new THREE.ConeGeometry(.07,.38,6),claw,0,-.62,.08,1,1,1,Math.PI/2);g.add(arm);limbs.push(arm);
+   const leg=new THREE.Group();leg.position.set(side*.2,.86,0);mpart(leg,new THREE.CapsuleGeometry(.105,.62,4,8),base,0,-.28,0,1,1,1,0,0,-side*.08);mpart(leg,new THREE.ConeGeometry(.09,.38,6),claw,0,-.72,.18,1,1,1,Math.PI/2);g.add(leg);limbs.push(leg);
+  }
+  for(let i=0;i<4;i++)mpart(g,new THREE.ConeGeometry(.075,.42,6),edge,(i-1.5)*.16,1.95,-.35,1,1,1,-.4);
+ }else if(type==='BRUTE'){
+  base=mmat(0x79502d);armor=mmat(0x352a2a);edge=mmat(0xc28b4b);eye=mmat(0xffb34e,0xff5a13);claw=mmat(0x211923);
+  body=mpart(g,new THREE.CapsuleGeometry(.78,1.05,6,12),base,0,1.42,0,1.28,1.1,.95);
+  mpart(g,new THREE.BoxGeometry(1.35,.64,.34),armor,0,1.55,.37,1,1,1);
+  mpart(g,new THREE.SphereGeometry(.48,16,12),base,0,2.42,.08,1.15,.95,.9);
+  mpart(g,new THREE.BoxGeometry(.54,.24,.24),claw,0,2.18,.45,1,1,1);
+  for(const side of [-1,1]){
+   mpart(g,new THREE.SphereGeometry(.1,12,10),eye,side*.2,2.48,.46);
+   mpart(g,new THREE.ConeGeometry(.2,.64,7),claw,side*.35,2.87,-.02,1,1,1,0,0,-side*.28);
+   mpart(g,new THREE.SphereGeometry(.42,14,12),armor,side*.83,1.78,0,1.25,1.1,1);
+   const arm=new THREE.Group();arm.position.set(side*.82,1.2,0);mpart(arm,new THREE.CapsuleGeometry(.24,.62,5,9),base,0,-.22,0,1,1,1,0,0,side*.12);mpart(arm,new THREE.SphereGeometry(.28,12,10),armor,0,-.63,.12,1.1,.9,1);for(let c=0;c<3;c++)mpart(arm,new THREE.ConeGeometry(.075,.38,6),(claw),(c-1)*.16,-.85,.26,1,1,1,Math.PI/2);g.add(arm);limbs.push(arm);
+   const leg=new THREE.Group();leg.position.set(side*.38,.68,0);mpart(leg,new THREE.CapsuleGeometry(.24,.55,5,9),armor,0,-.22,0);mpart(leg,new THREE.BoxGeometry(.38,.22,.48),claw,0,-.62,.13);g.add(leg);limbs.push(leg);
+   mpart(g,new THREE.BoxGeometry(.34,.26,.42),edge,side*.48,.48,.22,1,1,1,0,0,side*.2);
+  }
+  for(let i=0;i<4;i++)mpart(g,new THREE.ConeGeometry(.13,.42,6),armor,(i-1.5)*.28,2.0,-.62,1,1,1,-.5);
+ }else{
+  base=mmat(0x58265f);armor=mmat(0x21152f);edge=mmat(0xe1a1ff);eye=mmat(0xffe1ff,0xff28d8);claw=mmat(0x130d20);
+  body=mpart(g,new THREE.CapsuleGeometry(.82,1.25,7,14),base,0,1.62,0,1.3,1.18,1.02,-.08);
+  mpart(g,new THREE.SphereGeometry(.64,20,16),armor,0,1.76,.32,1.22,1,.65);
+  mpart(g,new THREE.OctahedronGeometry(.23,1),mmat(0xff5bdc,0xff19b8),0,1.72,.78,1,1,1);
+  mpart(g,new THREE.SphereGeometry(.48,18,14),base,0,2.75,.12,1.08,1.02,.9);
+  mpart(g,new THREE.ConeGeometry(.2,.75,8),claw,0,2.48,.55,1,1,1,Math.PI/2);
+  for(const side of [-1,1]){
+   mpart(g,new THREE.SphereGeometry(.11,14,10),eye,side*.22,2.82,.48,1.1,.7,.5);
+   mpart(g,new THREE.ConeGeometry(.18,.92,8),claw,side*.42,3.18,-.04,1,1,1,0,0,-side*.3);
+   mpart(g,new THREE.ConeGeometry(.1,.58,7),edge,side*.62,2.55,.04,1,1,1,0,0,-side*.45);
+   const wing=new THREE.Group();const verts=new Float32Array([0,0,0,side*2.15,1.55,-.18,side*2.9,-.38,-.4,side*.2,-.35,-.24,side*2.9,-.38,-.4,side*1.45,-1.25,-.32]);const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(verts,3));geo.computeVertexNormals();mpart(wing,geo,new THREE.MeshToonMaterial({color:0x211126,side:THREE.DoubleSide}),0,0,0);mpart(wing,new THREE.CylinderGeometry(.055,.12,3.0,7),edge,side*1.15,.15,-.12,1,1,1,0,0,side*.9);wing.position.set(side*.55,2.15,-.3);g.add(wing);wings.push(wing);
+   const arm=new THREE.Group();arm.position.set(side*.82,1.65,0);mpart(arm,new THREE.CapsuleGeometry(.22,.62,5,9),armor,0,-.22,0);mpart(arm,new THREE.ConeGeometry(.14,.46,7),claw,0,-.7,.12,1,1,1,Math.PI/2);g.add(arm);limbs.push(arm);
+   const leg=new THREE.Group();leg.position.set(side*.38,.75,0);mpart(leg,new THREE.CapsuleGeometry(.25,.64,5,9),base,0,-.25,0);mpart(leg,new THREE.BoxGeometry(.4,.22,.48),claw,0,-.65,.13);g.add(leg);limbs.push(leg);
+  }
+  const tail=mpart(g,new THREE.ConeGeometry(.24,2.1,8),claw,0,.85,-1.25,1,1,1,Math.PI/2);
+  for(let i=0;i<5;i++)mpart(g,new THREE.ConeGeometry(.1,.4,7),(edge),(i-2)*.2,2.2,-.55,1,1,1,-.5);
+ }
+ applyAnimeStyle(g);
+ return {group:g,body,limbs,wings};
+};
+for(const type of ['STALKER','SPRINTER','BRUTE','CITY_BOSS']){const form=makeMonsterForm(type);monster.userData.forms[type]=form;monster.add(form.group);form.group.visible=type==='STALKER'}
+monster.userData.limbs=monster.userData.forms.STALKER.limbs;monster.userData.wings=[];
+monsterBody=monster.userData.forms.STALKER.body;
+monsterRuleAura=new THREE.Mesh(new THREE.TorusGeometry(1.18,.045,8,36),new THREE.MeshToonMaterial({color:0xb27aff,emissive:0x6624b5,emissiveIntensity:1.5,transparent:true,opacity:.85}));monsterRuleAura.rotation.x=Math.PI/2;monsterRuleAura.position.y=.12;monsterRuleAura.visible=false;monster.add(monsterRuleAura);
+
 // Training dummies are local practice targets, not connected players.
 for(let i=0;i<2;i++){let bot=new THREE.Group();let torso=new THREE.Mesh(new THREE.CapsuleGeometry(.4,.8,4,8),mat(i?0x9b7338:0x477c70));torso.position.y=1;bot.add(torso);let h=new THREE.Mesh(new THREE.SphereGeometry(.3,12,10),mat(0xd9ae8b));h.position.y=1.85;bot.add(h);bot.position.set(i?7:-7,0,-4);scene.add(bot);trainingBots.push(bot);botHealth.push(60)}
 }
