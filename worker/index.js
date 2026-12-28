@@ -126,16 +126,11 @@ export class GameRoom {
           p.dodgeUntil = now + 420;
         }
         const dodging = now < (p.dodgeUntil || 0);
-        const topSpeed = p.rule === "speed" ? 9 : 5.2;
-        const maxStep = topSpeed * (dodging ? 3.6 : 1) * realmMove * elapsed + 0.16;
         const wantedX = this.number(msg.x, p.x, -78, 78);
         const wantedZ = this.number(msg.z, p.z, -78, 78);
-        const dx = wantedX - p.x;
-        const dz = wantedZ - p.z;
-        const distance = Math.hypot(dx, dz);
-        const scale = distance > maxStep && distance > 0 ? maxStep / distance : 1;
-        p.x += dx * scale;
-        p.z += dz * scale;
+        const movement = this.clampMovement(p, wantedX, wantedZ, elapsed, dodging, realmMove);
+        p.x = movement.x;
+        p.z = movement.z;
         const wantedY = this.number(msg.y, p.y, 0, 2.5);
         const maxVerticalStep = 9.2 * elapsed + 0.18;
         p.y += Math.max(-maxVerticalStep, Math.min(maxVerticalStep, wantedY - p.y));
@@ -156,10 +151,10 @@ export class GameRoom {
           p.rule = allowedRule;
           p.lastRule = allowedRule;
           p.ruleStartedAt = now;
-          // Duration and range are accepted only inside server-owned safety limits.
-          p.ruleDurationMs = Math.floor(this.number(msg.ruleDurationMs, 8000, 1000, 8000));
-          const maxRuleRange = allowedRule === "freeze" ? 9 : allowedRule === "gravity" ? 14 : 0;
-          p.ruleRangeM = maxRuleRange ? this.number(msg.ruleRangeM, maxRuleRange, 1, maxRuleRange) : 0;
+          // The server derives and clamps all rule parameters independently.
+          const parameters = this.ruleParameters(allowedRule, msg.ruleDurationMs, msg.ruleRangeM);
+          p.ruleDurationMs = parameters.durationMs;
+          p.ruleRangeM = parameters.rangeM;
           p.ruleExpiresAt = now + p.ruleDurationMs;
           p.ruleCooldownUntil = now + 8000;
           p.shieldUntil = 0;
@@ -374,6 +369,32 @@ export class GameRoom {
       }
     }
     this.broadcast({ type: "monster_state", monster: this.monster, ruleEffect: this.monster.effect || "" });
+  }
+
+  clampMovement(player, wantedX, wantedZ, elapsed, dodging = false, realmMove = 1) {
+    const topSpeed = player.rule === "speed" ? 9 : 5.2;
+    const safeElapsed = this.number(elapsed, 0.065, 0.065, 0.35);
+    const safeRealm = this.number(realmMove, 1, 0.5, 1.5);
+    const maxStep = topSpeed * (dodging ? 3.6 : 1) * safeRealm * safeElapsed + 0.16;
+    const dx = this.number(wantedX, player.x, -78, 78) - player.x;
+    const dz = this.number(wantedZ, player.z, -78, 78) - player.z;
+    const distance = Math.hypot(dx, dz);
+    const scale = distance > maxStep && distance > 0 ? maxStep / distance : 1;
+    return { x: player.x + dx * scale, z: player.z + dz * scale, maxStep };
+  }
+
+  ruleParameters(effect, requestedDuration, requestedRange) {
+    const allowed = ["fire", "speed", "freeze", "gravity", "shadow", "shield", "heal"];
+    if (!allowed.includes(effect)) return null;
+    const instant = effect === "heal";
+    const durationMs = instant
+      ? 1000
+      : Math.floor(this.number(requestedDuration, 8000, 1000, 8000));
+    const maxRange = effect === "freeze" ? 9 : effect === "gravity" ? 14 : 0;
+    const rangeM = maxRange
+      ? this.number(requestedRange, maxRange, 1, maxRange)
+      : 0;
+    return { durationMs, rangeM, instant };
   }
 
   number(value, fallback, min, max) {
