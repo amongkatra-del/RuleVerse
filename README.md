@@ -96,7 +96,9 @@ This branch contains a reliability pass that is under automated review before it
 - Multiplayer public snapshots exclude the private browser/device save key. Movement packets are limited by server elapsed time, and dodge and rule activation have server-side cooldown checks.
 - Multiplayer city rooms accept up to five connections; additional sockets are rejected with a retry response. Server movement and rule parameter clamps have direct unit tests.
 - A new `rule-compiler.cjs` produces a versioned, structured rule specification from supported Hindi/English phrases. It checks one effect at a time, rejects unsupported targets and automatic conditions, and caps duration/range.
-- The room server independently clamps the compiled duration and effect range; Freeze and Gravity now respect the selected range on the server. The compiler is deterministic rule parsing, **not an AI/LLM service**.
+- The room server independently clamps the compiled duration and effect range; Freeze and Gravity now respect the selected range on the server.
+- An optional Cloudflare Workers AI endpoint uses Gemma 4 to interpret phrases the local parser does not understand. It has strict server allow-list/target validation, a five-requests-per-minute per-IP limit and restricted CORS.
+- AI is disabled by default (`RULE_AI_ENABLED = "false"`) to avoid unexpected inference/billing. To enable it, review Cloudflare Workers AI usage first, set the Worker variable to `true`, and deploy the Worker. If disabled/unavailable, the seven-power local parser remains active.
 - The touch layout includes a landscape-specific placement for the lock-target control so it no longer blocks the Rule Book button.
 - Automated checks cover Worker privacy/validation, compiler parsing and rejection cases, server-side rule range, browser startup, all five realms, Rule Book IDs/Unicode and rematch flow.
 
