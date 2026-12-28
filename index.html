@@ -258,7 +258,7 @@ function syncRuleBook(){
 }
 function deactivateRule(showMessage=true){
  const previous=activeRuleName;
- activeRule='none';activeRuleName='';activeRuleId=null;ruleExpiresAt=0;freezeUntil=0;speed=5;
+ activeRule='none';activeRuleName='';activeRuleId=null;ruleExpiresAt=0;freezeUntil=0;speed=5;syncRuleBook();renderRules();
  syncRuleBook();renderRules();
  if(showMessage)say(previous?previous+' DEACTIVATED':'RULE DEACTIVATED',700);
 }
@@ -274,7 +274,7 @@ function activateSavedRule(entry){
 function activateRule(raw,nameRaw=''){
  const text=String(raw||'').trim();const effect=parsePlayerRule(text);
  if(!effect){$('#ruleFeedback').textContent='Power not supported yet. Try fire, speed, freeze, gravity or shadow in Hindi or English.';return}
- const name=String(nameRaw||'').trim().replace(/[^a-z0-9 _-]/gi,'').slice(0,32)||effect.toUpperCase();
+ const name=String(nameRaw||'').trim().replace(/[<>]/g,'').slice(0,32)||effect.toUpperCase();
  const entry={id:nextRuleId++,name,instruction:text,effect};
  ruleBook.push(entry);syncRuleBook();activateSavedRule(entry);
  $('#ruleFeedback').textContent='SAVED AS #'+String(entry.id).padStart(3,'0')+' · '+name+' · EFFECT: '+effect.toUpperCase()+' · '+(effect==='gravity'?'Pulls the monster in your forward cone.':effect==='shadow'?'Hides you from nearby monsters.':effect==='freeze'?'Freezes the nearby monster.':'The effect lasts for 8 seconds.');
