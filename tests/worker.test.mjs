@@ -59,3 +59,40 @@ test("monster roster has distinct archetypes and bounded stats", () => {
   const brute = room.createMonster(1, -12);
   assert.equal(brute.type, "BRUTE");
 });
+
+
+test("an active shield blocks server-side monster damage", () => {
+  const room = makeRoom();
+  const events = [];
+  const now = Date.now();
+  const player = {
+    id: "socket-shield",
+    playerKey: "private-device-save-key",
+    name: "Guardian",
+    map: "Ashfall City",
+    x: 0, y: 0, z: 1, rotation: 0,
+    level: 1, rule: "shield", hp: 100,
+    shieldUntil: now + 8000,
+    lastStateAt: now,
+    lastAttack: 0
+  };
+  room.clients.set(player.id, {
+    player,
+    socket: { send(payload) { events.push(JSON.parse(payload)); } }
+  });
+  room.monster = {
+    x: 0, z: 0, type: "STALKER", name: "Stalker",
+    hp: 180, maxHp: 180, speed: 1.2, damage: 12, reward: 60
+  };
+  room.lastMonsterTick = now - 100;
+  room.lastMonsterAttack = now - 5000;
+
+  room.updateMonster(now);
+  assert.ok(room.pendingMonsterAttack, "monster should begin a contact attack");
+
+  room.pendingMonsterAttack.resolveAt = now;
+  room.updateMonster(now + 1);
+
+  assert.equal(player.hp, 100, "shielded player health must remain unchanged");
+  assert.ok(events.some(event => event.type === "monster_attack_blocked" && event.targetId === player.id));
+});
