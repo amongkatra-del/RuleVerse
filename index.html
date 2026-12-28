@@ -279,7 +279,7 @@ function activateRule(raw,nameRaw=''){
  if(!effect){$('#ruleFeedback').textContent='Power not supported yet. Try fire, speed, freeze, gravity or shadow in Hindi or English.';return}
  const name=String(nameRaw||'').trim().replace(/[<>]/g,'').slice(0,32)||effect.toUpperCase();
  const entry={id:nextRuleId++,name,instruction:text,effect};
- ruleBook.push(entry);syncRuleBook();const activated=activateSavedRule(entry);
+ ruleBook.push(entry);syncRuleBook();renderRules();const activated=activateSavedRule(entry);
  if(activated)$('#ruleFeedback').textContent='SAVED AS #'+String(entry.id).padStart(3,'0')+' · '+name+' · EFFECT: '+effect.toUpperCase()+' · '+(effect==='gravity'?'Pulls the monster in your forward cone.':effect==='shadow'?'Hides you from nearby monsters.':effect==='freeze'?'Freezes the nearby monster.':'The effect lasts for 8 seconds.');
  else $('#ruleFeedback').textContent='SAVED AS #'+String(entry.id).padStart(3,'0')+' · '+name+' · ACTIVATION WILL BE AVAILABLE AFTER COOLDOWN.';
  $('#rulePanel').classList.add('hidden');
