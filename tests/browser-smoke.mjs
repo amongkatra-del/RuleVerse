@@ -59,7 +59,11 @@ try {
     serviceWorkers: "block"
   });
   const pageErrors = [];
+  const pageConsole = [];
+  const failedRequests = [];
   page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") pageConsole.push(message.text()); });
+  page.on("requestfailed", request => failedRequests.push({url:request.url(),error:request.failure()?.errorText}));
 
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(
@@ -67,7 +71,20 @@ try {
     null,
     { timeout: 30000 }
   );
-  await page.waitForFunction(() => window.__niyamGameStarted === true, null, { timeout: 30000 });
+  try {
+    await page.waitForFunction(() => window.__niyamGameStarted === true, null, { timeout: 12000 });
+  } catch (error) {
+    const bootState = await page.evaluate(() => ({
+      three: typeof window.THREE,
+      dimensions: typeof window.NIYAMDimensionSystem,
+      compiler: typeof window.NIYAMRuleCompiler,
+      engineReady: window.__niyamEngineReady,
+      startFunction: typeof window.__niyamStartGame,
+      gameStarted: window.__niyamGameStarted,
+      bodyText: document.body.innerText.slice(0, 1200)
+    }));
+    throw new Error("NIYAM startup coordination failed: " + JSON.stringify({bootState,pageErrors,pageConsole,failedRequests}) + " | " + error.message);
+  }
 
   const compiledRule = await page.evaluate(() => window.NIYAMRuleCompiler.compile(
     "freeze the nearest monster for 3 seconds within 4 metres"
