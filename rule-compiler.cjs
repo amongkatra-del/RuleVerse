@@ -56,10 +56,10 @@
     }
 
     const effect = matches[0];
-    const secondsMatch = text.match(/(?:in|for|duration|lasting)?\s*(\d{1,3})\s*(?:seconds?|secs?|sec|s|सेकंड|सेकण्ड)\b?/i);
+    const secondsMatch = text.match(/(\\d{1,3})\\s*(?:seconds?|secs?|sec|सेकंड|सेकण्ड)(?:\\s|$)/i) || text.match(/(\\d{1,3})\\s*s(?:\\s|$)/i);
     const requestedSeconds = secondsMatch ? Math.max(1, Number(secondsMatch[1])) : 8;
     const durationMs = Math.min(8, requestedSeconds) * 1000;
-    const rangeMatch = text.match(/(\d{1,2})\s*(?:m|metres?|meters?|मीटर)\b?/i);
+    const rangeMatch = text.match(/(\\d{1,2})\\s*(?:metres?|meters?|m|मीटर)(?:\\s|$)/i);
     const requestedRange = rangeMatch ? Math.max(1, Number(rangeMatch[1])) : effect.rangeM;
     const rangeM = effect.rangeM ? Math.min(effect.rangeM, requestedRange) : 0;
 
@@ -68,7 +68,7 @@
     if (includesAny(text, selfWords) && effect.target === "NEAREST_MONSTER") {
       return { ok: false, code: "TARGET_MISMATCH", error: "Freeze and Gravity currently affect the nearest monster, not the player." };
     }
-    if (includesAny(text, monsterWords) && effect.target !== "NEAREST_MONSTER") {
+    if (includesAny(text, monsterWords) && effect.target !== "NEAREST_MONSTER" && effect.id !== "fire") {
       return { ok: false, code: "TARGET_MISMATCH", error: "That power currently affects the player or their attacks, not the monster directly." };
     }
 
