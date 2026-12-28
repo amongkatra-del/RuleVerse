@@ -1,0 +1,38 @@
+name: NIYAM Gameplay Smoke Tests
+
+on:
+  push:
+    branches: [main, master, niyam-polish-fixes]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  worker-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check worker/index.js
+          node --check dimension-system.js
+          node --check tests/worker.test.mjs
+          node --check tests/browser-smoke.mjs
+      - name: Run multiplayer Worker unit tests
+        run: npm run test:worker
+
+  browser-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run mobile-first game smoke tests
+        run: npm run test:browser
