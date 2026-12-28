@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "NIYAM: The Hollow Realms",
+  "short_name": "NIYAM",
+  "description": "A third-person anime-inspired survival game across five shifting realms.",
+  "start_url": "./?launch=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "landscape",
+  "background_color": "#070911",
+  "theme_color": "#10111e",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "./niyam-icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
