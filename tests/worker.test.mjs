@@ -122,3 +122,39 @@ test("server-owned freeze rule respects the compiled range instead of a client-w
   room.updateMonster(now + 100);
   assert.equal(room.monster.effect, "freeze", "the same monster should freeze once inside the configured range");
 });
+
+
+test("server movement clamp prevents client teleporting and applies the speed rule", () => {
+  const room = makeRoom();
+  const normal = { x: 0, z: 0, rule: "" };
+  const base = room.clampMovement(normal, 78, 0, 0.1, false, 1);
+  assert.ok(base.x <= 0.681);
+  assert.equal(base.z, 0);
+  assert.ok(Math.abs(base.maxStep - 0.68) < 0.001);
+
+  const fast = { x: 0, z: 0, rule: "speed" };
+  const speed = room.clampMovement(fast, 78, 0, 0.1, false, 1);
+  assert.ok(Math.abs(speed.maxStep - 1.06) < 0.001);
+  assert.ok(speed.x > base.x);
+
+  const dodge = room.clampMovement(normal, 78, 0, 0.1, true, 1);
+  assert.ok(Math.abs(dodge.maxStep - 2.032) < 0.001);
+  assert.ok(dodge.x > speed.x);
+});
+
+test("server rule parameter validation caps effect duration and target range", () => {
+  const room = makeRoom();
+  assert.deepEqual(room.ruleParameters("freeze", 60000, 1000), {
+    durationMs: 8000, rangeM: 9, instant: false
+  });
+  assert.deepEqual(room.ruleParameters("gravity", 2500, 4), {
+    durationMs: 2500, rangeM: 4, instant: false
+  });
+  assert.deepEqual(room.ruleParameters("heal", 8000, 14), {
+    durationMs: 1000, rangeM: 0, instant: true
+  });
+  assert.deepEqual(room.ruleParameters("fire", 12000, 99), {
+    durationMs: 8000, rangeM: 0, instant: false
+  });
+  assert.equal(room.ruleParameters("teleport", 8000, 100), null);
+});
