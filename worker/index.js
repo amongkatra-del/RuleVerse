@@ -258,7 +258,7 @@ export class GameRoom {
         this.monster.z += gz / gd * pullSpeed * dt;
       } else {
         this.monster.x += dx / Math.max(distance, 0.001) * (this.monster.speed || 1.2) * realmSpeed * dt;
-        this.monster.z += dz / Math.max(distance, 0.001) * (this.monster.speed || 1.2) * dt;
+        this.monster.z += dz / Math.max(distance, 0.001) * (this.monster.speed || 1.2) * realmSpeed * dt;
       }
     } else {
       if (distance > 2.35) {
