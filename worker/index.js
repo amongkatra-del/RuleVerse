@@ -72,7 +72,7 @@ export class GameRoom {
         const profileStub = this.env.PLAYER_PROFILES.get(profileId);
         const profileResponse = await profileStub.fetch("https://profiles.internal/profile");
         const profile = profileResponse.ok ? await profileResponse.json() : { level: 1, xp: 0 };
-        entry.player = { id, playerKey, name, map, x: 0, y: 0, z: 5, rotation: 0, level: profile.level || 1, rule: "", hp: 100, lastAttack: 0, lastStateAt: now, lastDodgeAt: 0, dodgeUntil: 0, ruleCooldownUntil: 0 };
+        entry.player = { id, playerKey, name, map, x: 0, y: 0, z: 5, rotation: 0, level: profile.level || 1, rule: "", hp: 100, shieldUntil: 0, lastAttack: 0, lastStateAt: now, lastDodgeAt: 0, dodgeUntil: 0, ruleCooldownUntil: 0 };
         server.send(JSON.stringify({ type: "profile", level: profile.level || 1, xp: profile.xp || 0 }));
         this.broadcast({ type: "presence", players: this.snapshot() });
         server.send(JSON.stringify({ type: "lobby_state", matchStarted: this.matchStarted, countdownEndsAt: this.countdownEndsAt }));
@@ -82,7 +82,7 @@ export class GameRoom {
         const p = entry.player;
         p.x = 0; p.y = 0; p.z = 5;
         p.hp = 100;
-        p.rule = ""; p.lastRule = ""; p.ruleExpiresAt = 0;
+        p.rule = ""; p.lastRule = ""; p.ruleExpiresAt = 0; p.shieldUntil = 0;
         p.lastStateAt = now;
         this.broadcast({ type: "state", player: this.publicPlayer(p) }, id);
         server.send(JSON.stringify({ type: "lobby_returned", player: this.publicPlayer(p), dimension: this.dimension }));
@@ -143,7 +143,7 @@ export class GameRoom {
         p.lastStateAt = now;
 
         // Rules are a fixed allow-list with server-owned duration/cooldown.
-        const allowedRule = ["", "fire", "speed", "gravity", "freeze", "shadow"].includes(msg.rule) ? msg.rule : "";
+        const allowedRule = ["", "fire", "speed", "gravity", "freeze", "shadow", "shield", "heal"].includes(msg.rule) ? msg.rule : "";
         if (allowedRule === "" && p.rule) {
           // Manual off is immediate, but the activation cooldown is retained.
           p.rule = "";
@@ -155,6 +155,12 @@ export class GameRoom {
           p.ruleStartedAt = now;
           p.ruleExpiresAt = now + 8000;
           p.ruleCooldownUntil = now + 8000;
+          if (allowedRule === "shield") p.shieldUntil = p.ruleExpiresAt;
+          if (allowedRule === "heal") {
+            const oldHp = p.hp;
+            p.hp = Math.min(100, p.hp + 35);
+            try { server.send(JSON.stringify({ type: "rule_effect", effect: "heal", hp: p.hp, amount: p.hp - oldHp })); } catch {}
+          }
         }
         if (p.ruleExpiresAt && now >= p.ruleExpiresAt) {
           p.rule = "";
@@ -199,6 +205,10 @@ export class GameRoom {
         const range = ({ sword: 4.2, gauntlet: 3.6, bow: 18, blaster: 12 })[weapon];
         if (dx * dx + dz * dz > range * range) return;
         const baseDamage = ({ sword: 20, bow: 23, blaster: 22, gauntlet: 26 })[weapon];
+        if ((target.shieldUntil || 0) > now) {
+          this.broadcast({ type: "pvp_blocked", attackerId: id, targetId, targetName: target.name, reason: "shield" });
+          return;
+        }
         const damage = Math.min(34, baseDamage + (attacker.rule === "fire" ? 8 : 0));
         target.hp = Math.max(0, target.hp - damage);
         this.broadcast({ type: "pvp_hit", attackerId: id, targetId, damage, hp: target.hp, targetName: target.name });
@@ -339,8 +349,12 @@ export class GameRoom {
         this.pendingMonsterAttack = null;
         this.lastMonsterAttack = now;
         if (!freezeCaster && pending.targetId === target.id && distance <= 2.35) {
-          target.hp = Math.max(0, target.hp - (this.monster.damage || 12));
-          this.broadcast({ type: "monster_player_hit", targetId: target.id, hp: target.hp, damage: this.monster.damage || 12, monsterType: this.monster.type });
+          if ((target.shieldUntil || 0) > now) {
+            this.broadcast({ type: "monster_attack_blocked", targetId: target.id, reason: "shield", monsterType: this.monster.type });
+          } else {
+            target.hp = Math.max(0, target.hp - (this.monster.damage || 12));
+            this.broadcast({ type: "monster_player_hit", targetId: target.id, hp: target.hp, damage: this.monster.damage || 12, monsterType: this.monster.type });
+          }
           if (target.hp === 0) {
             target.hp = 100; target.x = 0; target.y = 0; target.z = 5;
             this.broadcast({ type: "monster_player_respawn", player: target });
