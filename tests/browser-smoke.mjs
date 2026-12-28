@@ -116,6 +116,8 @@ try {
   assert.match(extendedRuleText, /नीली ढाल/);
   assert.match(extendedRuleText, /#004/);
   assert.match(extendedRuleText, /जीवन शक्ति/);
+  // Close the Rule Book overlay before using the HUD navigation underneath it.
+  await page.locator("#closeRule").click();
 
   // Return to lobby and enter again. This previously failed after the first match.
   await page.locator("#toLobby").click();
