@@ -103,14 +103,65 @@ try {
   assert.match(ruleText, /#002/);
   assert.match(ruleText, /दूसरी छाया/);
 
+  await page.locator("#ruleNameInput").fill("नीली ढाल");
+  await page.locator("#ruleInput").fill("मुझे सुरक्षा कवच दो");
+  await page.locator("#activateRule").click();
+  await page.locator("#openRule").click();
+  await page.locator("#ruleNameInput").fill("जीवन शक्ति");
+  await page.locator("#ruleInput").fill("मेरा स्वास्थ्य ठीक करो");
+  await page.locator("#activateRule").click();
+  await page.locator("#openRule").click();
+  const extendedRuleText = await page.locator("#ruleList").innerText();
+  assert.match(extendedRuleText, /#003/);
+  assert.match(extendedRuleText, /नीली ढाल/);
+  assert.match(extendedRuleText, /#004/);
+  assert.match(extendedRuleText, /जीवन शक्ति/);
+
   // Return to lobby and enter again. This previously failed after the first match.
   await page.locator("#toLobby").click();
   assert.equal(await page.locator("#startMatch").isDisabled(), false);
   await page.locator("#startMatch").click();
   assert.equal(await page.locator("#hud").evaluate(el => !el.classList.contains("hidden")), true);
 
+
+  // Touch-first mobile smoke: make sure joystick, look pad, action controls,
+  // weapons and the two in-game panels remain reachable on a phone-sized view.
+  const mobileContext = await browser.newContext({
+    viewport: { width: 800, height: 360 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true
+  });
+  const mobile = await mobileContext.newPage();
+  const mobileErrors = [];
+  mobile.on("pageerror", error => mobileErrors.push(error.message));
+  await mobile.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await mobile.waitForFunction(
+    () => Boolean(window.THREE && window.NIYAMDimensionSystem),
+    null,
+    { timeout: 30000 }
+  );
+  await mobile.locator("#charName").fill("MobileTester");
+  await mobile.locator("#create").click();
+  await mobile.locator("#startMatch").click();
+  for (const selector of ["#stick", "#lookPad", "#attack", "#dodge", "#weaponBar", "#openDimensions", "#openRule"]) {
+    await mobile.locator(selector).waitFor({ state: "visible", timeout: 10000 });
+  }
+
+  await mobile.locator("#openDimensions").click();
+  await mobile.locator('[data-dimension="ECHO"]').click();
+  assert.equal((await mobile.locator("#dimensionReadout").textContent()).trim(), "ECHO REALM");
+  await mobile.locator("#openRule").click();
+  await mobile.locator("#ruleNameInput").fill("फोन कवच");
+  await mobile.locator("#ruleInput").fill("मुझे ढाल दो");
+  await mobile.locator("#activateRule").click();
+  await mobile.locator("#openRule").click();
+  assert.match(await mobile.locator("#ruleList").innerText(), /#001/);
+  assert.deepEqual(mobileErrors, [], "Mobile browser runtime errors: " + mobileErrors.join(" | "));
+  await mobileContext.close();
+
   assert.deepEqual(pageErrors, [], "Browser runtime errors: " + pageErrors.join(" | "));
-  console.log("NIYAM browser smoke passed: startup, 5 realms, numbered Rule Book, Unicode, deactivation, and rematch.");
+  console.log("NIYAM browser smoke passed: desktop and touch layouts, 5 realms, numbered Rule Book, Unicode, 7 supported rules, and rematch.");
 } finally {
   if (browser) await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
