@@ -68,6 +68,7 @@
 <script src="./dimension-system.js"></script>
 <script>
 (()=>{const $=s=>document.querySelector(s);const screen=$('#screen'),createCard=$('#createCard'),lobbyCard=$('#lobbyCard'),hud=$('#hud'),bottom=$('#bottom'),toast=$('#toast');let gender='male',outfit='#287db8',hairstyle='short',mapName='Ashfall City',playerName='Survivor',level=1,xp=0,hp=100,activeRule='none',activeRuleName='',activeRuleId=null,ruleCooldownUntil=0,customRuleNames={},rules=[],ruleBook=[],nextRuleId=1,speed=5,freezeUntil=0,ruleExpiresAt=0,attackCd=0,started=false,selectedWeapon='sword',weaponModels={};
+try{ruleCooldownUntil=Math.max(0,Number(localStorage.getItem('ruleverse-rule-cooldown-until'))||0)}catch(e){}
 try{const saved=JSON.parse(localStorage.getItem('ruleverse-character-v1')||'null');if(saved){if(['male','female'].includes(saved.gender))gender=saved.gender;if(/^#[0-9a-f]{6}$/i.test(saved.outfit||''))outfit=saved.outfit;if(['short','long','spiky'].includes(saved.hairstyle))hairstyle=saved.hairstyle;if(['Ashfall City','Neon Ruins','Frost District'].includes(saved.mapName))mapName=saved.mapName;if(typeof saved.name==='string')$('#charName').value=saved.name}}catch(e){}
 function say(t,ms=1600){toast.textContent=t;clearTimeout(say.timer);say.timer=setTimeout(()=>toast.textContent='',ms)}
 function saveCharacterChoice(){try{localStorage.setItem('ruleverse-character-v1',JSON.stringify({gender,outfit,hairstyle,mapName,name:$('#charName').value.trim()}))}catch(e){}}
@@ -264,9 +265,10 @@ function deactivateRule(showMessage=true){
 function activateSavedRule(entry){
  if(!entry)return false;
  const now=performance.now();
- if(now<ruleCooldownUntil){$('#ruleFeedback').textContent='Rule saved. Activation cooldown: wait '+Math.ceil((ruleCooldownUntil-now)/1000)+' seconds.';say('RULE SAVED · COOLDOWN',700);return false}
+ const wallNow=Date.now();
+ if(wallNow<ruleCooldownUntil){$('#ruleFeedback').textContent='Rule saved. Activation cooldown: wait '+Math.ceil((ruleCooldownUntil-wallNow)/1000)+' seconds.';say('RULE SAVED · COOLDOWN',700);return false}
  activeRule=entry.effect;activeRuleName=entry.name;activeRuleId=entry.id;
- ruleExpiresAt=now+8000;ruleCooldownUntil=ruleExpiresAt;speed=entry.effect==='speed'?9:5;
+ ruleExpiresAt=now+8000;ruleCooldownUntil=wallNow+8000;try{localStorage.setItem('ruleverse-rule-cooldown-until',String(ruleCooldownUntil))}catch(e){}speed=entry.effect==='speed'?9:5;
  freezeUntil=entry.effect==='freeze'?ruleExpiresAt:0;
  syncRuleBook();renderRules();
  $('#ruleFeedback').textContent='ACTIVE · #'+String(entry.id).padStart(3,'0')+' '+entry.name+' · '+entry.effect.toUpperCase()+' · "'+entry.instruction+'"';
