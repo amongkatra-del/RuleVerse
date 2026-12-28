@@ -134,7 +134,12 @@ export class GameRoom {
 
         // Rules are a fixed allow-list with server-owned duration/cooldown.
         const allowedRule = ["", "fire", "speed", "gravity", "freeze", "shadow"].includes(msg.rule) ? msg.rule : "";
-        if (allowedRule && allowedRule !== p.rule && (!p.rule || now >= (p.ruleExpiresAt || 0)) && now >= (p.ruleCooldownUntil || 0)) {
+        if (allowedRule === "" && p.rule) {
+          // Manual off is immediate, but the activation cooldown is retained.
+          p.rule = "";
+          p.lastRule = "";
+          p.ruleExpiresAt = 0;
+        } else if (allowedRule && allowedRule !== p.rule && (!p.rule || now >= (p.ruleExpiresAt || 0)) && now >= (p.ruleCooldownUntil || 0)) {
           p.rule = allowedRule;
           p.lastRule = allowedRule;
           p.ruleStartedAt = now;
