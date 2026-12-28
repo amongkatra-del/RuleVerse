@@ -131,3 +131,14 @@ The repository includes `.github/workflows/pages.yml`. It builds the static game
 Before the first publish, open **Repository → Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**. Then merge the tested feature PR into `main`. Open **Actions → Publish NIYAM Web App** and check the deployment result. The public site URL is shown in the deployment job summary.
 
 This publishes only the browser game/PWA. It does not deploy the Cloudflare Worker or create an Android APK. Configure the Cloudflare secrets and run **Deploy NIYAM Multiplayer Worker** separately for the updated online server.
+
+
+## Optional AI rule interpretation
+
+The Worker exposes `POST /compile-rule` using the Cloudflare Workers AI binding and Gemma 4. The browser calls it only when the local deterministic parser does not understand the wording.
+
+Safety controls: the model may select only one of the seven existing effects; the server validates the effect-to-target mapping, manual-only trigger, duration (1–8 seconds) and Freeze/Gravity range. Requests are limited to five per minute per IP and the route only permits the configured app origin plus local test origins. Player text is never executed as code.
+
+**AI is disabled by default.** `wrangler.toml` sets `RULE_AI_ENABLED = "false"`. No inference calls start until the owner reviews Cloudflare Workers AI usage and explicitly changes the Worker variable to `true`. The game then uses the Workers AI binding at `env.AI`; when AI is disabled/unavailable, the local seven-effect parser continues to work.
+
+Current Cloudflare references: [Workers AI binding guide](https://developers.cloudflare.com/workers-ai/get-started/workers-wrangler/), [Gemma 4 model](https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/), and [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/).
