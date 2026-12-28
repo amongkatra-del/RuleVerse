@@ -33,7 +33,13 @@
   }
 
   function includesAny(text, terms) {
-    return terms.some(term => text.includes(term));
+    return terms.some(term => {
+      if (/^[\x00-\x7F]+$/.test(term)) {
+        const phrase = term.replace(/\s+/g, "\\s+");
+        return new RegExp("(^|[^a-z0-9])" + phrase + "($|[^a-z0-9])", "i").test(text);
+      }
+      return text.includes(term);
+    });
   }
 
   function compile(raw) {
