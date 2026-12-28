@@ -69,7 +69,7 @@ The Cloudflare Durable Object now owns one shared monster per city room:
 4. Stand close to the monster and press Attack. Both phones should show its health changing.
 5. Defeat it together; the attacker should receive the prototype XP reward and the monster should respawn.
 
-This is an early shared PvE milestone. Monster simulation advances when player state messages arrive; it is not yet an independent alarm-driven simulation. Room state is in memory, movement is client-reported, and production persistence, authentication, robust anti-cheat, pathfinding around buildings, and load testing are still needed.
+This is an early shared PvE milestone. Monster simulation advances when player state messages arrive; it is not yet an independent alarm-driven simulation. Player positions are still client-reported, but the room server clamps movement by elapsed time, validates dodge and rule cooldowns, and checks attack range. It is not a complete authoritative physics simulation. Production authentication, account recovery, robust anti-cheat, pathfinding around buildings, durable match/monster persistence and load testing are still needed.
 
 
 ## Shared match countdown
@@ -90,3 +90,14 @@ Each city room now has one server-controlled match start:
 5. Repeat with the second phone joining during a countdown and after a match has started.
 
 This synchronizes the start event only; it is not yet a full ready-check, matchmaking queue, party system, or round reset.
+
+
+## Lobby return and basic defensive rules (feature branch)
+
+The reliability pass adds a return-to-lobby message that resets the player position, HP and active rule on the room server. This allows a connected player to re-enter an already-running room without their local spawn drifting away from the server state.
+
+The shared allow-list now includes **Shield** and **Heal**:
+- Shield temporarily blocks server-validated monster and PvP damage.
+- Heal restores up to 35 HP once when the rule is activated.
+
+These are prototype effects with server-side checks; they do not replace production account security or authoritative simulation.
