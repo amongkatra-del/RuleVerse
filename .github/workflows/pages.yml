@@ -23,7 +23,7 @@ jobs:
       - name: Build static PWA site
         run: |
           mkdir -p _site
-          cp index.html dimension-system.js rule-compiler.cjs manifest.webmanifest niyam-icon.svg sw.js _site/
+          cp index.html dimension-system.js rule-compiler.cjs manifest.webmanifest niyam-icon.svg niyam-icon-192.png niyam-icon-512.png sw.js _site/
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload site artifact
