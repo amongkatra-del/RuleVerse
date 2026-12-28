@@ -315,6 +315,7 @@ renderRules();
 $('#activateRule').onclick=()=>activateRule($('#ruleInput').value,$('#ruleNameInput').value);document.querySelectorAll('[data-rule]').forEach(b=>b.onclick=()=>activateRule(b.dataset.rule,b.textContent.replace(/[^a-z0-9 _-]/gi,'').trim()));
 $('#toLobby').onclick=()=>{
  started=false;
+ if(gameSocket&&gameSocket.readyState===1)gameSocket.send(JSON.stringify({type:'return_lobby'}));
  hp=100;verticalVelocity=0;onGround=true;wasAirborne=false;landingAnim=0;attackCd=0;attackAnim=0;dodgeTime=0;dodgeCooldown=0;
  activeRule='none';activeRuleName='';activeRuleId=null;ruleExpiresAt=0;freezeUntil=0;speed=5;syncRuleBook();renderRules();
  lockedTarget=null;$('#lockTarget').classList.remove('locked');$('#lockTarget').textContent='LOCK';
