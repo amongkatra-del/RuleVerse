@@ -96,3 +96,29 @@ test("an active shield blocks server-side monster damage", () => {
   assert.equal(player.hp, 100, "shielded player health must remain unchanged");
   assert.ok(events.some(event => event.type === "monster_attack_blocked" && event.targetId === player.id));
 });
+
+
+test("server-owned freeze rule respects the compiled range instead of a client-wide effect", () => {
+  const room = makeRoom();
+  const now = Date.now();
+  const player = {
+    id: "socket-freeze",
+    name: "Controller",
+    map: "Ashfall City",
+    x: 0, y: 0, z: 5, rotation: 0,
+    level: 1, rule: "freeze", hp: 100,
+    ruleExpiresAt: now + 8000,
+    ruleRangeM: 3,
+    shieldUntil: 0
+  };
+  room.clients.set(player.id, { player, socket: { send() {} } });
+  room.monster = { x: 0, z: 0, type: "STALKER", name: "Stalker", hp: 180, maxHp: 180, speed: 1.2, damage: 12, reward: 60 };
+  room.lastMonsterTick = now;
+
+  room.updateMonster(now + 50);
+  assert.notEqual(room.monster.effect, "freeze", "monster outside the 3 metre rule range must not freeze");
+
+  player.ruleRangeM = 6;
+  room.updateMonster(now + 100);
+  assert.equal(room.monster.effect, "freeze", "the same monster should freeze once inside the configured range");
+});
