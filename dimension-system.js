@@ -17,7 +17,8 @@
       movement: 1,
       gravity: 19,
       control: 1,
-      monster: 1
+      monster: 1,
+      timeScale: 1
     },
     NIGHTMARE: {
       label: "NIGHTMARE REALM",
@@ -33,7 +34,8 @@
       movement: 0.96,
       gravity: 19,
       control: 1,
-      monster: 1.24
+      monster: 1.24,
+      timeScale: 1.08
     },
     REVERSE: {
       label: "REVERSE REALM",
@@ -49,7 +51,8 @@
       movement: 1,
       gravity: 16,
       control: -1,
-      monster: 0.92
+      monster: 0.92,
+      timeScale: 1
     },
     ECHO: {
       label: "ECHO REALM",
@@ -65,7 +68,8 @@
       movement: 0.9,
       gravity: 14,
       control: 1,
-      monster: 0.82
+      monster: 0.82,
+      timeScale: 0.72
     },
     VOID: {
       label: "VOID REALM",
@@ -81,7 +85,8 @@
       movement: 0.88,
       gravity: 7,
       control: 1,
-      monster: 0.7
+      monster: 0.7,
+      timeScale: 0.62
     }
   });
 
@@ -95,6 +100,7 @@
     const isMobile = !!settings.mobileMode;
     let current = "NORMAL";
     let elapsed = 0;
+    const worldObjects = new Set();
 
     const rift = new THREE.Group();
     rift.position.set(0, 2.25, -7.5);
@@ -196,8 +202,37 @@
       inner.material.color.setHex(colors[1]);
       disc.material.color.setHex(colors[2]);
       core.material.color.setHex(colors[2]);
-      rift.visible = key !== "NORMAL";
+      rift.visible = true;
+      const normalRealm = key === "NORMAL";
+      disc.material.opacity = normalRealm ? 0.1 : 0.2;
+      outer.material.opacity = normalRealm ? 0.46 : 0.96;
+      inner.material.opacity = normalRealm ? 0.34 : 0.86;
+      halo.material.opacity = normalRealm ? 0.2 : 0.58;
+      core.material.opacity = normalRealm ? 0.06 : 0.34;
+      const tints = {
+        NORMAL: 0xffffff,
+        NIGHTMARE: 0x9a5868,
+        REVERSE: 0x7ab7dc,
+        ECHO: 0x969de2,
+        VOID: 0x7462a8
+      };
+      const tint = new THREE.Color(tints[key]);
+      worldObjects.forEach((record) => {
+        if (record.mesh.material && record.mesh.material.color) {
+          record.mesh.material.color.copy(record.baseColor).multiply(tint);
+        }
+      });
       return key;
+    }
+
+    function registerWorldObject(mesh) {
+      if (!mesh || !mesh.isMesh || !mesh.material || !mesh.material.color || worldObjects.has(mesh)) return mesh;
+      const record = { mesh, baseColor: mesh.material.color.clone() };
+      worldObjects.add(record);
+      mesh.userData.niyamDimensionTint = true;
+      mesh.userData.niyamBaseColor = record.baseColor.clone();
+      mesh.material.color.copy(record.baseColor).multiply(new THREE.Color({ NORMAL: 0xffffff, NIGHTMARE: 0x9a5868, REVERSE: 0x7ab7dc, ECHO: 0x969de2, VOID: 0x7462a8 }[current]));
+      return mesh;
     }
 
     function nextName() {
@@ -232,13 +267,16 @@
       get current() { return current; },
       shiftTo: apply,
       nextName,
+      registerWorldObject,
       update,
       getMovementMultiplier() { return DIMENSIONS[current].movement; },
       getGravity() { return DIMENSIONS[current].gravity; },
       getControlSign() { return DIMENSIONS[current].control; },
       getMonsterSpeedMultiplier() { return DIMENSIONS[current].monster; },
+      getTimeScale() { return DIMENSIONS[current].timeScale; },
       dispose() {
         scene.remove(rift);
+        worldObjects.clear();
         rift.traverse((object) => {
           if (object.geometry) object.geometry.dispose();
           if (object.material && object.material !== particleMaterial) object.material.dispose();
