@@ -4,6 +4,8 @@ const CORE_FILES = [
   "./index.html",
   "./manifest.webmanifest",
   "./niyam-icon.svg",
+  "./niyam-icon-192.png",
+  "./niyam-icon-512.png",
   "./dimension-system.js",
   "./rule-compiler.cjs"
 ];
