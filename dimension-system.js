@@ -17,7 +17,8 @@
       movement: 1,
       gravity: 19,
       control: 1,
-      monster: 1
+      monster: 1,
+      timeScale: 1
     },
     NIGHTMARE: {
       label: "NIGHTMARE REALM",
@@ -33,7 +34,8 @@
       movement: 0.96,
       gravity: 19,
       control: 1,
-      monster: 1.24
+      monster: 1.24,
+      timeScale: 1.08
     },
     REVERSE: {
       label: "REVERSE REALM",
@@ -49,7 +51,8 @@
       movement: 1,
       gravity: 16,
       control: -1,
-      monster: 0.92
+      monster: 0.92,
+      timeScale: 1
     },
     ECHO: {
       label: "ECHO REALM",
@@ -65,7 +68,8 @@
       movement: 0.9,
       gravity: 14,
       control: 1,
-      monster: 0.82
+      monster: 0.82,
+      timeScale: 0.72
     },
     VOID: {
       label: "VOID REALM",
@@ -81,7 +85,8 @@
       movement: 0.88,
       gravity: 7,
       control: 1,
-      monster: 0.7
+      monster: 0.7,
+      timeScale: 0.62
     }
   });
 
@@ -95,6 +100,60 @@
     const isMobile = !!settings.mobileMode;
     let current = "NORMAL";
     let elapsed = 0;
+    const worldObjects = new Set();
+    const realmGroups = new Map();
+    const realmMotion = [];
+    const realmMaterials = new Set();
+
+    function buildRealm(key, colour, geometryFactory, emissive) {
+      const group = new THREE.Group();
+      group.name = "NIYAM_" + key + "_ENVIRONMENT";
+      group.visible = false;
+      const material = new THREE.MeshToonMaterial({
+        color: colour, emissive: emissive || colour, emissiveIntensity: 0.72,
+        transparent: key === "ECHO", opacity: key === "ECHO" ? 0.72 : 1
+      });
+      const ringMaterial = new THREE.MeshBasicMaterial({
+        color: colour, transparent: true, opacity: 0.6
+      });
+      realmMaterials.add(material);
+      realmMaterials.add(ringMaterial);
+      for (let i = 0; i < 7; i++) {
+        const angle = i / 7 * Math.PI * 2;
+        const radius = 12 + (i % 3) * 3.1;
+        const y = key === "REVERSE" ? 2.6 + (i % 4) * 0.7 : key === "ECHO" ? 1.8 : key === "NIGHTMARE" ? 2.65 : key === "VOID" ? 3 : 0;
+        const mesh = new THREE.Mesh(geometryFactory(i), material);
+        mesh.position.set(Math.cos(angle) * radius, y, -7.5 + Math.sin(angle) * radius);
+        mesh.rotation.set(0.06 * (i % 3), angle * 0.18, 0.09 * (i % 2));
+        mesh.castShadow = !isMobile;
+        mesh.receiveShadow = !isMobile;
+        group.add(mesh);
+        realmMotion.push({
+          mesh, baseY: y, phase: i * 0.73,
+          amplitude: key === "REVERSE" ? 0.65 : key === "ECHO" ? 0.28 : 0.1,
+          speed: key === "ECHO" ? 0.65 : key === "VOID" ? 0.45 : 0.85,
+          spin: key === "VOID" ? 0.18 : 0.12
+        });
+        if (key !== "NIGHTMARE") {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.9 + (i % 2) * 0.25, 0.025, 6, 24), ringMaterial);
+          ring.position.set(mesh.position.x, y - 0.28, mesh.position.z);
+          ring.rotation.x = Math.PI / 2;
+          group.add(ring);
+          realmMotion.push({
+            mesh: ring, baseY: y - 0.28, phase: i * 0.73,
+            amplitude: key === "REVERSE" ? 0.65 : 0.22,
+            speed: 0.65, spin: -0.24
+          });
+        }
+      }
+      scene.add(group);
+      realmGroups.set(key, group);
+    }
+
+    buildRealm("NIGHTMARE", 0x8e243e, (i) => new THREE.ConeGeometry(0.6 + (i % 2) * 0.16, 3.2 + (i % 4) * 0.85, 5), 0x5d0924);
+    buildRealm("REVERSE", 0x597a92, (i) => new THREE.BoxGeometry(2.1 + (i % 2) * 0.45, 0.38, 1.7 + (i % 3) * 0.25), 0x16435e);
+    buildRealm("ECHO", 0x82b5ff, (i) => new THREE.OctahedronGeometry(0.75 + (i % 3) * 0.16, 1), 0x294eb8);
+    buildRealm("VOID", 0x24163b, (i) => new THREE.BoxGeometry(1.1, 4.7 + (i % 3) * 1.1, 1.1), 0x7136b5);
 
     const rift = new THREE.Group();
     rift.position.set(0, 2.25, -7.5);
@@ -196,8 +255,38 @@
       inner.material.color.setHex(colors[1]);
       disc.material.color.setHex(colors[2]);
       core.material.color.setHex(colors[2]);
-      rift.visible = key !== "NORMAL";
+      rift.visible = true;
+      realmGroups.forEach((group, realm) => { group.visible = realm === key; });
+      const normalRealm = key === "NORMAL";
+      disc.material.opacity = normalRealm ? 0.1 : 0.2;
+      outer.material.opacity = normalRealm ? 0.46 : 0.96;
+      inner.material.opacity = normalRealm ? 0.34 : 0.86;
+      halo.material.opacity = normalRealm ? 0.2 : 0.58;
+      core.material.opacity = normalRealm ? 0.06 : 0.34;
+      const tints = {
+        NORMAL: 0xffffff,
+        NIGHTMARE: 0x9a5868,
+        REVERSE: 0x7ab7dc,
+        ECHO: 0x969de2,
+        VOID: 0x7462a8
+      };
+      const tint = new THREE.Color(tints[key]);
+      worldObjects.forEach((record) => {
+        if (record.mesh.material && record.mesh.material.color) {
+          record.mesh.material.color.copy(record.baseColor).multiply(tint);
+        }
+      });
       return key;
+    }
+
+    function registerWorldObject(mesh) {
+      if (!mesh || !mesh.isMesh || !mesh.material || !mesh.material.color || mesh.userData.niyamDimensionTint) return mesh;
+      const record = { mesh, baseColor: mesh.material.color.clone() };
+      worldObjects.add(record);
+      mesh.userData.niyamDimensionTint = true;
+      mesh.userData.niyamBaseColor = record.baseColor.clone();
+      mesh.material.color.copy(record.baseColor).multiply(new THREE.Color({ NORMAL: 0xffffff, NIGHTMARE: 0x9a5868, REVERSE: 0x7ab7dc, ECHO: 0x969de2, VOID: 0x7462a8 }[current]));
+      return mesh;
     }
 
     function nextName() {
@@ -214,6 +303,11 @@
       inner.rotation.z -= delta * 0.34;
       halo.rotation.z += delta * 0.12;
       core.rotation.z = Math.sin(elapsed * 0.18) * 0.1;
+      realmMotion.forEach((item) => {
+        const wave = Math.sin(elapsed * item.speed + item.phase);
+        item.mesh.position.y = item.baseY + wave * item.amplitude;
+        item.mesh.rotation.y += delta * item.spin;
+      });
       particles.forEach((item, index) => {
         const angle = item.angle + elapsed * item.drift;
         item.mesh.position.set(
@@ -232,13 +326,20 @@
       get current() { return current; },
       shiftTo: apply,
       nextName,
+      registerWorldObject,
       update,
       getMovementMultiplier() { return DIMENSIONS[current].movement; },
       getGravity() { return DIMENSIONS[current].gravity; },
       getControlSign() { return DIMENSIONS[current].control; },
       getMonsterSpeedMultiplier() { return DIMENSIONS[current].monster; },
+      getTimeScale() { return DIMENSIONS[current].timeScale; },
       dispose() {
         scene.remove(rift);
+        realmGroups.forEach((group) => { scene.remove(group); group.traverse((object) => { if (object.geometry) object.geometry.dispose(); }); });
+        realmGroups.clear();
+        worldObjects.clear();
+        realmMaterials.forEach((material) => material.dispose());
+        realmMaterials.clear();
         rift.traverse((object) => {
           if (object.geometry) object.geometry.dispose();
           if (object.material && object.material !== particleMaterial) object.material.dispose();
