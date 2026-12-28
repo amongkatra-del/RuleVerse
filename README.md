@@ -39,7 +39,7 @@ The game client is still a prototype. A Cloudflare Durable Object room service i
 - Added distinct procedural layout variations for the three selected city maps.
 - Expanded the first rule effects: Fire improves hit damage, Speed improves movement, Freeze temporarily stops monster movement, Gravity slows the monster, and Shadow is a prototype stealth effect.
 
-These remain prototype mechanics. Networked PvP/PvE hit checks are validated by the room server, but player movement, level progression, rule effects and local training targets are not yet fully authoritative.
+These remain prototype mechanics. Networked PvP/PvE hit checks are validated by the room server, but player movement is client-reported but now bounded by server elapsed-time limits and dodge cooldowns; the server still does not run a fully authoritative physics simulation. Level progression is stored per browser/device profile. Local training targets remain offline-only.
 
 
 ## Multiplayer milestone (transport prototype)
@@ -50,7 +50,7 @@ These remain prototype mechanics. Networked PvP/PvE hit checks are validated by 
 - Added remote player avatar rendering and position/rotation/level/rule state synchronization.
 - Added `MULTIPLAYER.md` with deployment and two-device testing instructions.
 
-**Live test endpoint:** the Worker is deployed on Cloudflare and its workers.dev subdomain is enabled. The game lobby pre-fills the endpoint. The test service supports same-map movement sync, shared monster state, server-validated PvE/PvP hit events, and a synchronized match countdown. It does not yet implement accounts, persistent player saves, authoritative movement, robust anti-cheat, or matchmaking across separate map rooms.
+**Live test endpoint:** the Worker is deployed on Cloudflare and its workers.dev subdomain is enabled. The game lobby pre-fills the endpoint. The test service supports same-map movement sync, shared monster state, server-validated PvE/PvP hit events, and a synchronized match countdown. It does not yet implement accounts, persistent player saves, full authoritative physics, account login/recovery, production anti-cheat, or matchmaking across separate map rooms. Public player snapshots now omit private device save IDs.
 
 
 ## Shared online room features
@@ -82,3 +82,18 @@ The current feature branch `niyam-4d-dimensions` adds an initial five-realm syst
 The in-game Dimension Shift panel lets a player change realms. The selected realm is synchronized and persisted by the Cloudflare Durable Object room service. The dimensional rift is animated locally.
 
 This is a first gameplay systems milestone. It is not a finished fourth-spatial-dimension simulation, a full anime asset pipeline, or a production-ready AAA game. High-quality character/monster assets, richer animation, additional realms and full multiplayer authority remain planned work.
+
+
+## NIYAM polish and gameplay reliability (feature branch `niyam-polish-fixes`)
+
+This branch contains a reliability pass that is under automated review before it is merged into `main`:
+
+- The match can be exited to the lobby and entered again. The player's lobby-return spawn and cleared active rule are synchronized to the room server.
+- Desktop weapon controls no longer cover the main gameplay action row; touch controls keep their mobile layout.
+- The Rule Book stores multiple entries with permanent local IDs such as `#001`, `#002`, including Hindi names and repeated effect types. It supports activation, deactivation, deletion and an eight-second activation cooldown.
+- The Rule Book is saved in browser local storage and migrated from the earlier rule list. It is not yet cloud-synced between devices.
+- Nightmare, Reverse, Echo and Void now each have a distinct set of animated procedural environmental structures in addition to their realm-specific atmosphere and world tint.
+- Multiplayer public snapshots exclude the private browser/device save key. Movement packets are limited by server elapsed time, and dodge and rule activation have server-side cooldown checks.
+- Automated checks cover Worker privacy/validation, JavaScript syntax, browser startup, all five realms, Rule Book IDs/Unicode and rematch flow.
+
+**Important boundaries:** this is still a browser-based Three.js prototype. The current rule compiler is a local Hindi/English keyword mapper for a small allow-list of supported effects; it is not an AI service that can safely understand arbitrary commands. The procedural characters and monsters are anime-inspired blockout models, not finished rigged high-detail character assets. Multiplayer still needs a production authentication and authoritative-simulation pass. The Worker changes must be deployed to Cloudflare separately after release.
