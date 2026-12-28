@@ -64,8 +64,40 @@
 <div id="weaponBar" class="hidden"><button data-weapon="sword" class="selected">SWORD</button><button data-weapon="bow">BOW</button><button data-weapon="blaster">BLASTER</button><button data-weapon="gauntlet">GAUNTLET</button></div><div id="bottom" class="hidden"><button data-rule="fire">🔥 FIRE</button><button data-rule="speed">⚡ SPEED</button><button data-rule="freeze">❄ FREEZE</button><button id="jump">JUMP</button><button id="openRule">＋ CREATE RULE</button><button id="openDimensions">✧ DIMENSION</button><button id="toLobby">LOBBY</button></div>
 <div id="dimensionPanel" class="hidden"><h3>DIMENSION SHIFT</h3><div class="hint">Each realm changes the laws of the world. The selected realm is shared with everyone in this city room.</div><div class="realmGrid"><button data-dimension="NORMAL">NORMAL</button><button data-dimension="NIGHTMARE">NIGHTMARE</button><button data-dimension="REVERSE">REVERSE</button><button data-dimension="ECHO">ECHO</button><button data-dimension="VOID">VOID</button></div><div id="dimensionStatus">Current realm: <span id="dimensionReadout">NORMAL REALM</span></div><button id="closeDimensions" style="width:100%;margin-top:10px">CLOSE</button></div>
 <div id="rulePanel" class="hidden"><div class="row" style="align-items:center"><b style="flex:2">CREATE YOUR RULE</b><button id="closeRule">CLOSE</button></div><p class="hint">Write an instruction in Hindi or English. This prototype currently recognises seven safe effects: fire, speed, freeze, gravity, shadow, shield and heal. Every saved rule gets its own permanent ID. One effect can be active at a time, with an 8-second activation cooldown.</p><div class="ruleline" style="margin-bottom:7px"><input id="ruleNameInput" maxlength="24" placeholder="Your rule name (e.g. Void Pull)"></div><div class="ruleline"><input id="ruleInput" maxlength="120" placeholder="Describe its power: pull enemies in front of me"><button class="primary" id="activateRule">ACTIVATE</button></div><div class="keys" id="keyboard"></div><div class="hint" id="ruleFeedback">Write a sentence, then tap ACTIVATE. Unsupported instructions will be rejected.</div><div id="ruleList" class="ruleline" style="flex-wrap:wrap;margin-top:8px"></div></div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script src="./dimension-system.js"></script>
+<script>
+(function loadThree(urls){
+  const next=()=>{
+    if(!urls.length){
+      const warning=document.createElement('div');
+      warning.textContent='3D engine could not load. Please check your internet connection and reload.';
+      warning.style.cssText='position:fixed;z-index:100;inset:auto 12px 12px;padding:14px;background:#421c2a;color:white;border:1px solid #ff718b;border-radius:12px;font:700 14px system-ui;text-align:center';
+      document.body.appendChild(warning);
+      return;
+    }
+    const script=document.createElement('script');
+    script.src=urls.shift();
+    script.onload=()=>{ if(window.THREE) window.dispatchEvent(new Event('niyam-three-ready')); else next(); };
+    script.onerror=()=>{ script.remove(); next(); };
+    document.head.appendChild(script);
+  };
+  next();
+})([
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js',
+  'https://unpkg.com/three@0.160.0/build/three.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js'
+]);
+</script>
+<script>
+(function loadNiyamDimensions(){
+  const start=Date.now();
+  const poll=()=>{
+    if(window.THREE){const s=document.createElement('script');s.src='./dimension-system.js';s.onerror=()=>{const warn=document.createElement('div');warn.textContent='Dimension engine failed to load. Reload the game.';warn.style.cssText='position:fixed;z-index:99;top:12px;left:12px;right:12px;padding:10px;background:#4b2438;color:white;border-radius:10px';document.body.appendChild(warn)};document.head.appendChild(s);return;}
+    if(Date.now()-start<15000){setTimeout(poll,100);return;}
+    const warn=document.createElement('div');warn.textContent='3D engine is still unavailable. Check internet and reload.';warn.style.cssText='position:fixed;z-index:99;top:12px;left:12px;right:12px;padding:10px;background:#4b2438;color:white;border-radius:10px';document.body.appendChild(warn);
+  };
+  poll();
+})();
+</script>
 <script>
 (()=>{const $=s=>document.querySelector(s);const screen=$('#screen'),createCard=$('#createCard'),lobbyCard=$('#lobbyCard'),hud=$('#hud'),bottom=$('#bottom'),toast=$('#toast');let gender='male',outfit='#287db8',hairstyle='short',mapName='Ashfall City',playerName='Survivor',level=1,xp=0,hp=100,activeRule='none',activeRuleName='',activeRuleId=null,ruleCooldownUntil=0,customRuleNames={},rules=[],ruleBook=[],nextRuleId=1,speed=5,freezeUntil=0,shieldUntil=0,ruleExpiresAt=0,attackCd=0,started=false,selectedWeapon='sword',weaponModels={};
 try{ruleCooldownUntil=Math.max(0,Number(localStorage.getItem('ruleverse-rule-cooldown-until'))||0)}catch(e){}
