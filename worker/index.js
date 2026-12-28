@@ -78,6 +78,16 @@ export class GameRoom {
         server.send(JSON.stringify({ type: "lobby_state", matchStarted: this.matchStarted, countdownEndsAt: this.countdownEndsAt }));
         return;
       }
+      if (msg.type === "return_lobby" && entry.player) {
+        const p = entry.player;
+        p.x = 0; p.y = 0; p.z = 5;
+        p.hp = 100;
+        p.rule = ""; p.lastRule = ""; p.ruleExpiresAt = 0;
+        p.lastStateAt = now;
+        this.broadcast({ type: "state", player: this.publicPlayer(p) }, id);
+        server.send(JSON.stringify({ type: "lobby_returned", player: this.publicPlayer(p), dimension: this.dimension }));
+        return;
+      }
       if (msg.type === "dimension" && entry.player) {
         const requested = String(msg.dimension || "").toUpperCase();
         if (!["NORMAL", "NIGHTMARE", "REVERSE", "ECHO", "VOID"].includes(requested)) return;
