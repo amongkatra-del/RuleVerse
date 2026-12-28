@@ -58,10 +58,23 @@ try {
 
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(
-    () => Boolean(window.THREE && window.NIYAMDimensionSystem),
+    () => Boolean(window.THREE && window.NIYAMDimensionSystem && window.NIYAMRuleCompiler),
     null,
     { timeout: 30000 }
   );
+
+  const compiledRule = await page.evaluate(() => window.NIYAMRuleCompiler.compile(
+    "freeze the nearest monster for 3 seconds within 4 metres"
+  ));
+  assert.equal(compiledRule.ok, true);
+  assert.equal(compiledRule.spec.effect, "freeze");
+  assert.equal(compiledRule.spec.target, "NEAREST_MONSTER");
+  assert.equal(compiledRule.spec.durationMs, 3000);
+  assert.equal(compiledRule.spec.rangeM, 4);
+  const rejectedRule = await page.evaluate(() => window.NIYAMRuleCompiler.compile(
+    "speed up all players when I get hit"
+  ));
+  assert.equal(rejectedRule.ok, false);
 
   assert.equal(await page.title(), "NIYAM: The Hollow Realms");
   await page.locator("#charName").fill("SmokeTester");
