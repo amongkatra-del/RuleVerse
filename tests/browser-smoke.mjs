@@ -105,6 +105,9 @@ try {
   assert.equal(await page.title(), "NIYAM: The Hollow Realms");
   await page.locator("#charName").fill("SmokeTester");
   await page.locator("#create").click();
+  // Wait for the lobby card to become the active screen before starting.
+  await page.locator("#lobbyCard").waitFor({ state: "visible", timeout: 5000 });
+  await page.locator("#startMatch").waitFor({ state: "visible", timeout: 5000 });
   await page.locator("#startMatch").click();
   await page.locator("#game canvas").waitFor({ state: "visible", timeout: 15000 });
   assert.equal(await page.locator("#hud").evaluate(el => !el.classList.contains("hidden")), true);
