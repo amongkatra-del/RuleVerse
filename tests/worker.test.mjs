@@ -158,3 +158,13 @@ test("server rule parameter validation caps effect duration and target range", (
   });
   assert.equal(room.ruleParameters("teleport", 8000, 100), null);
 });
+
+
+test("multiplayer city rooms enforce the five-connection party limit", () => {
+  const room = makeRoom();
+  assert.equal(room.maxRoomClients, 5);
+  for (let i = 0; i < 4; i++) room.clients.set("socket-" + i, { player: null, socket: {} });
+  assert.equal(room.canAcceptConnection(), true);
+  room.clients.set("socket-4", { player: null, socket: {} });
+  assert.equal(room.canAcceptConnection(), false);
+});
