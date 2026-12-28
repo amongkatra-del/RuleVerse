@@ -122,3 +122,12 @@ Before running it, add these two repository Actions secrets in GitHub:
 Then open the repository's **Actions** tab, select **Deploy NIYAM Multiplayer Worker**, choose the intended branch (currently `niyam-polish-fixes`) and run the workflow. Verify the deployed Worker with `GET /health` and test two devices on the same map.
 
 Do not paste API tokens into chat or commit them to the repository. This workflow deploys only the multiplayer Worker; it does not publish the browser game client or create an Android APK. If the secrets are not configured, the workflow intentionally stops before deployment.
+
+
+## Publish the browser/PWA client with GitHub Pages
+
+The repository includes `.github/workflows/pages.yml`. It builds the static game client and publishes it to GitHub Pages after changes reach `main` or `master` (or when manually dispatched).
+
+Before the first publish, open **Repository → Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**. Then merge the tested feature PR into `main`. Open **Actions → Publish NIYAM Web App** and check the deployment result. The public site URL is shown in the deployment job summary.
+
+This publishes only the browser game/PWA. It does not deploy the Cloudflare Worker or create an Android APK. Configure the Cloudflare secrets and run **Deploy NIYAM Multiplayer Worker** separately for the updated online server.
