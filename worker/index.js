@@ -556,7 +556,18 @@ async function compileRuleWithAI(request, env) {
   const configuredOrigin = String(env.RULEVERSE_APP_ORIGIN || "https://amongkatra-del.github.io");
   const allowedOrigins = new Set([configuredOrigin, "http://localhost:4173", "http://127.0.0.1:4173"]);
   if (origin && !allowedOrigins.has(origin)) return aiJson({ ok: false, code: "ORIGIN_NOT_ALLOWED" }, 403);
-  if (request.method === "OPTIONS") return aiJson({ ok: true }, 204, origin);
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: {
+        "Access-Control-Allow-Origin": origin,
+        "Access-Control-Allow-Methods": "POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type",
+        "Access-Control-Max-Age": "600",
+        "Vary": "Origin"
+      }
+    });
+  }
   if (request.method !== "POST") return aiJson({ ok: false, code: "METHOD_NOT_ALLOWED" }, 405, origin);
   if (env.RULE_AI_ENABLED !== "true") {
     return aiJson({ ok: false, code: "AI_DISABLED", error: "AI rule compilation is disabled until the owner enables it in Cloudflare settings." }, 503, origin);
