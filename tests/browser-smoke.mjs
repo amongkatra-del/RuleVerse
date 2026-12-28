@@ -55,7 +55,8 @@ try {
 
   const page = await browser.newPage({
     viewport: { width: 1280, height: 800 },
-    deviceScaleFactor: 1
+    deviceScaleFactor: 1,
+    serviceWorkers: "block"
   });
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
@@ -80,8 +81,21 @@ try {
   ));
   assert.equal(rejectedRule.ok, false);
 
-  assert.equal(await page.locator('link[rel="manifest"]').count(), 1);
-  const pwaManifest = await page.evaluate(async () => {
+  // Run service-worker installation in an isolated context so cache installation
+  // cannot interfere with gameplay interaction timing in the main test context.
+  const pwaContext = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+    serviceWorkers: "allow"
+  });
+  const pwaPage = await pwaContext.newPage();
+  await pwaPage.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await pwaPage.waitForFunction(
+    () => Boolean(window.THREE && window.NIYAMDimensionSystem && window.NIYAMRuleCompiler),
+    null,
+    { timeout: 30000 }
+  );
+  assert.equal(await pwaPage.locator('link[rel="manifest"]').count(), 1);
+  const pwaManifest = await pwaPage.evaluate(async () => {
     const response = await fetch("./manifest.webmanifest");
     if (!response.ok) throw new Error("PWA manifest could not be fetched");
     return response.json();
@@ -93,14 +107,18 @@ try {
   assert.ok(pwaManifest.icons.some(icon => icon.src === "./niyam-icon-192.png" && icon.sizes === "192x192"));
   assert.ok(pwaManifest.icons.some(icon => icon.src === "./niyam-icon-512.png" && icon.sizes === "512x512"));
   for (const path of ["./niyam-icon-192.png", "./niyam-icon-512.png"]) {
-    const iconResponse = await page.evaluate(async url => {
+    const iconResponse = await pwaPage.evaluate(async url => {
       const response = await fetch(url);
       return {ok:response.ok,type:response.headers.get("content-type")};
     }, path);
     assert.equal(iconResponse.ok, true);
     assert.match(iconResponse.type, /image\/png/);
   }
-  await page.waitForFunction(async () => Boolean(await navigator.serviceWorker.getRegistration("./")), null, { timeout: 15000 });
+  await pwaPage.waitForFunction(async () => {
+    const registration = await navigator.serviceWorker.getRegistration("./");
+    return Boolean(registration && (registration.active || registration.waiting || registration.installing));
+  }, null, { timeout: 15000 });
+  await pwaContext.close();
 
   assert.equal(await page.title(), "NIYAM: The Hollow Realms");
   await page.locator("#charName").fill("SmokeTester");
@@ -174,7 +192,8 @@ try {
     viewport: { width: 800, height: 360 },
     deviceScaleFactor: 2,
     isMobile: true,
-    hasTouch: true
+    hasTouch: true,
+    serviceWorkers: "block"
   });
   const mobile = await mobileContext.newPage();
   const mobileErrors = [];
