@@ -99,4 +99,14 @@ This branch contains a reliability pass that is under automated review before it
 - The touch layout includes a landscape-specific placement for the lock-target control so it no longer blocks the Rule Book button.
 - Automated checks cover Worker privacy/validation, compiler parsing and rejection cases, server-side rule range, browser startup, all five realms, Rule Book IDs/Unicode and rematch flow.
 
+## Android install (PWA)
+
+The feature branch now includes a web-app manifest, NIYAM portal icon, and service worker. Once this branch is published at a public **HTTPS** URL:
+
+1. Open the published game URL in Chrome on Android.
+2. Open Chrome's **⋮** menu and choose **Install app** or **Add to Home screen** (the label varies by Chrome/device version).
+3. Launch NIYAM from the new home-screen icon. The app opens in its own standalone window.
+
+This is an installable web app, **not an Android APK** and not a Play Store release. The service worker caches the game shell and best-effort caches Three.js from its CDN. Offline gameplay is not guaranteed until the 3D engine and required files have all been cached successfully. The PWA needs a deployed HTTPS site; a GitHub branch or preview source file is not itself a public install link.
+
 **Important boundaries:** this is still a browser-based Three.js prototype. The current compiler supports only seven allow-listed powers (Fire, Speed, Freeze, Gravity, Shadow, Shield and Heal); it cannot create arbitrary effects, affect arbitrary objects/players, or interpret automatic conditions. Characters and monsters are procedural toon-shaded models with anime-inspired face/hair/armor details, not external high-detail rigged production assets. Multiplayer has server-side range/duration checks and bounded movement, but still lacks real account authentication, account recovery, fully authoritative physics, production matchmaking, abuse monitoring and load testing. Feature-branch Worker changes must be deployed to Cloudflare separately; the live test Worker is not automatically updated by GitHub commits.
