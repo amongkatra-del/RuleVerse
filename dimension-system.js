@@ -226,7 +226,7 @@
     }
 
     function registerWorldObject(mesh) {
-      if (!mesh || !mesh.isMesh || !mesh.material || !mesh.material.color || worldObjects.has(mesh)) return mesh;
+      if (!mesh || !mesh.isMesh || !mesh.material || !mesh.material.color || mesh.userData.niyamDimensionTint) return mesh;
       const record = { mesh, baseColor: mesh.material.color.clone() };
       worldObjects.add(record);
       mesh.userData.niyamDimensionTint = true;
