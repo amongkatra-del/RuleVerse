@@ -150,6 +150,7 @@ try {
   await page.locator("#ruleNameInput").fill("छाया जाल");
   await page.locator("#ruleInput").fill("अदृश्य हो जाओ");
   await page.locator("#activateRule").click();
+  await page.locator("#rulePanel").waitFor({ state: "hidden", timeout: 8000 });
   await page.locator("#openRule").click();
   assert.match(await page.locator("#ruleList").innerText(), /#001/);
   assert.match(await page.locator("#ruleList").innerText(), /छाया जाल/);
@@ -157,6 +158,7 @@ try {
   await page.locator("#ruleNameInput").fill("दूसरी छाया");
   await page.locator("#ruleInput").fill("अदृश्य हो जाओ");
   await page.locator("#activateRule").click();
+  await page.locator("#rulePanel").waitFor({ state: "hidden", timeout: 8000 });
   await page.locator("#openRule").click();
   const ruleText = await page.locator("#ruleList").innerText();
   assert.match(ruleText, /#001/);
@@ -166,10 +168,12 @@ try {
   await page.locator("#ruleNameInput").fill("नीली ढाल");
   await page.locator("#ruleInput").fill("मुझे सुरक्षा कवच दो");
   await page.locator("#activateRule").click();
+  await page.locator("#rulePanel").waitFor({ state: "hidden", timeout: 8000 });
   await page.locator("#openRule").click();
   await page.locator("#ruleNameInput").fill("जीवन शक्ति");
   await page.locator("#ruleInput").fill("मेरा स्वास्थ्य ठीक करो");
   await page.locator("#activateRule").click();
+  await page.locator("#rulePanel").waitFor({ state: "hidden", timeout: 8000 });
   await page.locator("#openRule").click();
   const extendedRuleText = await page.locator("#ruleList").innerText();
   assert.match(extendedRuleText, /#003/);
@@ -218,6 +222,7 @@ try {
   await mobile.locator("#ruleNameInput").fill("फोन कवच");
   await mobile.locator("#ruleInput").fill("मुझे ढाल दो");
   await mobile.locator("#activateRule").click();
+  await mobile.locator("#rulePanel").waitFor({ state: "hidden", timeout: 8000 });
   await mobile.locator("#openRule").click();
   assert.match(await mobile.locator("#ruleList").innerText(), /#001/);
   assert.deepEqual(mobileErrors, [], "Mobile browser runtime errors: " + mobileErrors.join(" | "));
