@@ -16,6 +16,7 @@ export class GameRoom {
     this.pendingMonsterAttack = null;
     this.matchStarted = false;
     this.countdownEndsAt = 0;
+    this.dimension = "NORMAL";
   }
 
   createMonster(x, z) {
@@ -31,6 +32,8 @@ export class GameRoom {
   async fetch(request) {
     this.matchStarted = (await this.state.storage.get("matchStarted")) === true;
     this.countdownEndsAt = Number(await this.state.storage.get("countdownEndsAt")) || 0;
+    const savedDimension = String(await this.state.storage.get("dimension") || "NORMAL").toUpperCase();
+    this.dimension = ["NORMAL", "NIGHTMARE", "REVERSE", "ECHO", "VOID"].includes(savedDimension) ? savedDimension : "NORMAL";
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/health") {
       return Response.json({ ok: true, room: this.state.id.toString(), players: this.clients.size });
@@ -43,7 +46,7 @@ export class GameRoom {
     const id = crypto.randomUUID();
     server.accept();
     this.clients.set(id, { socket: server, player: null });
-    server.send(JSON.stringify({ type: "welcome", id, players: this.snapshot(), monster: this.monster }));
+    server.send(JSON.stringify({ type: "welcome", id, players: this.snapshot(), monster: this.monster, dimension: this.dimension }));
     this.broadcast({ type: "presence", players: this.snapshot() }, id);
 
     server.addEventListener("message", async event => {
@@ -72,6 +75,14 @@ export class GameRoom {
         server.send(JSON.stringify({ type: "profile", level: profile.level || 1, xp: profile.xp || 0 }));
         this.broadcast({ type: "presence", players: this.snapshot() });
         server.send(JSON.stringify({ type: "lobby_state", matchStarted: this.matchStarted, countdownEndsAt: this.countdownEndsAt }));
+        return;
+      }
+      if (msg.type === "dimension" && entry.player) {
+        const requested = String(msg.dimension || "").toUpperCase();
+        if (!["NORMAL", "NIGHTMARE", "REVERSE", "ECHO", "VOID"].includes(requested)) return;
+        this.dimension = requested;
+        await this.state.storage.put("dimension", this.dimension);
+        this.broadcast({ type: "dimension_changed", dimension: this.dimension, changedBy: id });
         return;
       }
       if (msg.type === "start_match" && entry.player) {
@@ -206,6 +217,7 @@ export class GameRoom {
   updateMonster(now) {
     const dt = Math.max(0, Math.min((now - this.lastMonsterTick) / 1000, 0.2));
     this.lastMonsterTick = now;
+    const realmSpeed = ({ NORMAL: 1, NIGHTMARE: 1.24, REVERSE: 0.92, ECHO: 0.82, VOID: 0.7 })[this.dimension] || 1;
     const players = [...this.clients.values()].map(v => v.player).filter(p => p && p.hp > 0);
     if (!players.length) return;
     let target = players[0], best = Infinity;
@@ -241,11 +253,11 @@ export class GameRoom {
       if (gravityCaster) {
         const gx = gravityCaster.x - this.monster.x, gz = gravityCaster.z - this.monster.z;
         const gd = Math.max(Math.hypot(gx, gz), 0.001);
-        const pullSpeed = Math.max(this.monster.speed || 1.2, 1.2) * 3.4;
+        const pullSpeed = Math.max(this.monster.speed || 1.2, 1.2) * 3.4 * realmSpeed;
         this.monster.x += gx / gd * pullSpeed * dt;
         this.monster.z += gz / gd * pullSpeed * dt;
       } else {
-        this.monster.x += dx / Math.max(distance, 0.001) * (this.monster.speed || 1.2) * dt;
+        this.monster.x += dx / Math.max(distance, 0.001) * (this.monster.speed || 1.2) * realmSpeed * dt;
         this.monster.z += dz / Math.max(distance, 0.001) * (this.monster.speed || 1.2) * dt;
       }
     } else {
