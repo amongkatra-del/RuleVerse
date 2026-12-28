@@ -9,6 +9,7 @@ export class GameRoom {
     this.env = env;
     this.clients = new Map();
     this.lastMessage = new WeakMap();
+    this.maxRoomClients = 5;
     this.monsterKills = 0;
     this.monster = this.createMonster(0, -12);
     this.lastMonsterTick = Date.now();
@@ -40,6 +41,12 @@ export class GameRoom {
     }
     if (request.headers.get("Upgrade") !== "websocket") {
       return new Response("RuleVerse room. Connect with WebSocket.", { status: 426 });
+    }
+    if (!this.canAcceptConnection()) {
+      return new Response("This room is full. Join another city room or try again later.", {
+        status: 503,
+        headers: { "Retry-After": "15" }
+      });
     }
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
@@ -369,6 +376,10 @@ export class GameRoom {
       }
     }
     this.broadcast({ type: "monster_state", monster: this.monster, ruleEffect: this.monster.effect || "" });
+  }
+
+  canAcceptConnection() {
+    return this.clients.size < this.maxRoomClients;
   }
 
   clampMovement(player, wantedX, wantedZ, elapsed, dodging = false, realmMove = 1) {
