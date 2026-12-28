@@ -37,7 +37,7 @@
 </style></head><body>
 <div id="game"></div><div id="hitFlash" aria-hidden="true"></div><div id="dimensionFlash" aria-hidden="true"></div>
 <div id="bossHud" class="hidden"><div id="bossName">RUIN BRUTE</div><div id="bossTrack"><div id="bossFill"></div></div></div>
-<div id="hud" class="hidden"><div class="panel"><b style="letter-spacing:2px">NIYAM</b><div id="stats">LEVEL 1 · XP 0 / 100<br>HP 100</div></div><div class="panel" id="hudRight">RUINED CITY<br><span id="ruleCount">RULE SLOTS 1/1</span></div></div>
+<div id="hud" class="hidden"><div class="panel"><b style="letter-spacing:2px">NIYAM</b><div id="stats">LEVEL 1 · XP 0 / 100<br>HP 100</div></div><div class="panel" id="hudRight">RUINED CITY<br><span id="ruleCount">RULEBOOK 0 · NO ACTIVE RULE</span></div></div>
 <div id="toast"></div>
 <div id="screen">
  <div class="card" id="createCard">
@@ -67,7 +67,7 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="./dimension-system.js"></script>
 <script>
-(()=>{const $=s=>document.querySelector(s);const screen=$('#screen'),createCard=$('#createCard'),lobbyCard=$('#lobbyCard'),hud=$('#hud'),bottom=$('#bottom'),toast=$('#toast');let gender='male',outfit='#287db8',hairstyle='short',mapName='Ashfall City',playerName='Survivor',level=1,xp=0,hp=100,activeRule='none',activeRuleName='',activeRuleId=null,customRuleNames={},rules=[],ruleBook=[],nextRuleId=1,speed=5,freezeUntil=0,ruleExpiresAt=0,attackCd=0,started=false,selectedWeapon='sword',weaponModels={};
+(()=>{const $=s=>document.querySelector(s);const screen=$('#screen'),createCard=$('#createCard'),lobbyCard=$('#lobbyCard'),hud=$('#hud'),bottom=$('#bottom'),toast=$('#toast');let gender='male',outfit='#287db8',hairstyle='short',mapName='Ashfall City',playerName='Survivor',level=1,xp=0,hp=100,activeRule='none',activeRuleName='',activeRuleId=null,ruleCooldownUntil=0,customRuleNames={},rules=[],ruleBook=[],nextRuleId=1,speed=5,freezeUntil=0,ruleExpiresAt=0,attackCd=0,started=false,selectedWeapon='sword',weaponModels={};
 try{const saved=JSON.parse(localStorage.getItem('ruleverse-character-v1')||'null');if(saved){if(['male','female'].includes(saved.gender))gender=saved.gender;if(/^#[0-9a-f]{6}$/i.test(saved.outfit||''))outfit=saved.outfit;if(['short','long','spiky'].includes(saved.hairstyle))hairstyle=saved.hairstyle;if(['Ashfall City','Neon Ruins','Frost District'].includes(saved.mapName))mapName=saved.mapName;if(typeof saved.name==='string')$('#charName').value=saved.name}}catch(e){}
 function say(t,ms=1600){toast.textContent=t;clearTimeout(say.timer);say.timer=setTimeout(()=>toast.textContent='',ms)}
 function saveCharacterChoice(){try{localStorage.setItem('ruleverse-character-v1',JSON.stringify({gender,outfit,hairstyle,mapName,name:$('#charName').value.trim()}))}catch(e){}}
@@ -239,7 +239,6 @@ function sendNetworkState(now){
 
 function appendRuleText(value){const input=$('#ruleInput');if(input.value.length+value.length<=120)input.value+=value}const keyboard='QWERTYUIOPASDFGHJKLZXCVBNM'.split('');keyboard.forEach(k=>{const b=document.createElement('button');b.textContent=k;b.onclick=()=>appendRuleText(k);$('#keyboard').appendChild(b)});[['SPACE',' '],['⌫','back'],['CLEAR','clear']].forEach(([label,v])=>{let b=document.createElement('button');b.textContent=label;b.onclick=()=>{let i=$('#ruleInput');if(v==='back')i.value=i.value.slice(0,-1);else if(v==='clear')i.value='';else appendRuleText(' ')};$('#keyboard').appendChild(b)});
 $('#openRule').onclick=()=>$('#rulePanel').classList.remove('hidden');$('#closeRule').onclick=()=>$('#rulePanel').classList.add('hidden');
-function slots(){return level>=15?4:level>=10?3:level>=5?2:1}
 function parsePlayerRule(raw){
  const t=String(raw||'').toLowerCase().normalize('NFC').replace(/[.,!?;:]/g,' ').replace(/\s+/g,' ').trim();
  if(!t||t.length>120)return null;
@@ -258,21 +257,25 @@ function syncRuleBook(){
 }
 function deactivateRule(showMessage=true){
  const previous=activeRuleName;
- activeRule='none';activeRuleName='';activeRuleId=null;ruleExpiresAt=0;freezeUntil=0;speed=5;syncRuleBook();renderRules();
+ activeRule='none';activeRuleName='';activeRuleId=null;ruleExpiresAt=0;freezeUntil=0;speed=5;
  syncRuleBook();renderRules();
  if(showMessage)say(previous?previous+' DEACTIVATED':'RULE DEACTIVATED',700);
 }
 function activateSavedRule(entry){
- if(!entry)return;
+ if(!entry)return false;
+ const now=performance.now();
+ if(now<ruleCooldownUntil){$('#ruleFeedback').textContent='Rule cooldown: wait '+Math.ceil((ruleCooldownUntil-now)/1000)+' seconds.';say('RULE COOLDOWN',700);return false}
  activeRule=entry.effect;activeRuleName=entry.name;activeRuleId=entry.id;
- ruleExpiresAt=performance.now()+8000;speed=entry.effect==='speed'?9:5;
- freezeUntil=entry.effect==='freeze'?performance.now()+5000:0;
+ ruleExpiresAt=now+8000;ruleCooldownUntil=ruleExpiresAt;speed=entry.effect==='speed'?9:5;
+ freezeUntil=entry.effect==='freeze'?ruleExpiresAt:0;
  syncRuleBook();renderRules();
  $('#ruleFeedback').textContent='ACTIVE · #'+String(entry.id).padStart(3,'0')+' '+entry.name+' · '+entry.effect.toUpperCase()+' · "'+entry.instruction+'"';
  say(entry.name.toUpperCase()+' ACTIVATED');
 }
 function activateRule(raw,nameRaw=''){
- const text=String(raw||'').trim();const effect=parsePlayerRule(text);
+ const text=String(raw||'').trim();
+ if(performance.now()<ruleCooldownUntil){$('#ruleFeedback').textContent='Rule cooldown: wait '+Math.ceil((ruleCooldownUntil-performance.now())/1000)+' seconds before activating another rule.';return}
+ const effect=parsePlayerRule(text);
  if(!effect){$('#ruleFeedback').textContent='Power not supported yet. Try fire, speed, freeze, gravity or shadow in Hindi or English.';return}
  const name=String(nameRaw||'').trim().replace(/[<>]/g,'').slice(0,32)||effect.toUpperCase();
  const entry={id:nextRuleId++,name,instruction:text,effect};
@@ -312,7 +315,7 @@ $('#activateRule').onclick=()=>activateRule($('#ruleInput').value,$('#ruleNameIn
 $('#toLobby').onclick=()=>{
  started=false;
  hp=100;verticalVelocity=0;onGround=true;wasAirborne=false;landingAnim=0;attackCd=0;attackAnim=0;dodgeTime=0;dodgeCooldown=0;
- activeRule='none';activeRuleName='';activeRuleId=null;ruleExpiresAt=0;freezeUntil=0;speed=5;
+ activeRule='none';activeRuleName='';activeRuleId=null;ruleExpiresAt=0;freezeUntil=0;speed=5;syncRuleBook();renderRules();
  lockedTarget=null;$('#lockTarget').classList.remove('locked');$('#lockTarget').textContent='LOCK';
  if(player)player.position.set(0,0,5);
  if(!gameSocket||gameSocket.readyState!==1){
