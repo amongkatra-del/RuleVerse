@@ -264,23 +264,24 @@ function deactivateRule(showMessage=true){
 function activateSavedRule(entry){
  if(!entry)return false;
  const now=performance.now();
- if(now<ruleCooldownUntil){$('#ruleFeedback').textContent='Rule cooldown: wait '+Math.ceil((ruleCooldownUntil-now)/1000)+' seconds.';say('RULE COOLDOWN',700);return false}
+ if(now<ruleCooldownUntil){$('#ruleFeedback').textContent='Rule saved. Activation cooldown: wait '+Math.ceil((ruleCooldownUntil-now)/1000)+' seconds.';say('RULE SAVED · COOLDOWN',700);return false}
  activeRule=entry.effect;activeRuleName=entry.name;activeRuleId=entry.id;
  ruleExpiresAt=now+8000;ruleCooldownUntil=ruleExpiresAt;speed=entry.effect==='speed'?9:5;
  freezeUntil=entry.effect==='freeze'?ruleExpiresAt:0;
  syncRuleBook();renderRules();
  $('#ruleFeedback').textContent='ACTIVE · #'+String(entry.id).padStart(3,'0')+' '+entry.name+' · '+entry.effect.toUpperCase()+' · "'+entry.instruction+'"';
  say(entry.name.toUpperCase()+' ACTIVATED');
+ return true;
 }
 function activateRule(raw,nameRaw=''){
  const text=String(raw||'').trim();
- if(performance.now()<ruleCooldownUntil){$('#ruleFeedback').textContent='Rule cooldown: wait '+Math.ceil((ruleCooldownUntil-performance.now())/1000)+' seconds before activating another rule.';return}
  const effect=parsePlayerRule(text);
  if(!effect){$('#ruleFeedback').textContent='Power not supported yet. Try fire, speed, freeze, gravity or shadow in Hindi or English.';return}
  const name=String(nameRaw||'').trim().replace(/[<>]/g,'').slice(0,32)||effect.toUpperCase();
  const entry={id:nextRuleId++,name,instruction:text,effect};
- ruleBook.push(entry);syncRuleBook();activateSavedRule(entry);
- $('#ruleFeedback').textContent='SAVED AS #'+String(entry.id).padStart(3,'0')+' · '+name+' · EFFECT: '+effect.toUpperCase()+' · '+(effect==='gravity'?'Pulls the monster in your forward cone.':effect==='shadow'?'Hides you from nearby monsters.':effect==='freeze'?'Freezes the nearby monster.':'The effect lasts for 8 seconds.');
+ ruleBook.push(entry);syncRuleBook();const activated=activateSavedRule(entry);
+ if(activated)$('#ruleFeedback').textContent='SAVED AS #'+String(entry.id).padStart(3,'0')+' · '+name+' · EFFECT: '+effect.toUpperCase()+' · '+(effect==='gravity'?'Pulls the monster in your forward cone.':effect==='shadow'?'Hides you from nearby monsters.':effect==='freeze'?'Freezes the nearby monster.':'The effect lasts for 8 seconds.');
+ else $('#ruleFeedback').textContent='SAVED AS #'+String(entry.id).padStart(3,'0')+' · '+name+' · ACTIVATION WILL BE AVAILABLE AFTER COOLDOWN.';
  $('#rulePanel').classList.add('hidden');
 }
 try{customRuleNames=JSON.parse(localStorage.getItem('ruleverse-custom-rule-names')||'{}')}catch(e){}
