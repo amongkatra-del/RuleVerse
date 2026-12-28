@@ -65,3 +65,16 @@ test("rejects empty or overlong rules", () => {
   assert.equal(compiler.compile("").code, "EMPTY");
   assert.equal(compiler.compile("x".repeat(161)).code, "TOO_LONG");
 });
+
+
+test("healing is compiled as an instant effect, not a timed buff", () => {
+  const result = compiler.compile("heal me");
+  assert.equal(result.ok, true);
+  assert.equal(result.spec.effect, "heal");
+  assert.equal(result.spec.instant, true);
+  assert.equal(result.spec.durationMs, 1000);
+  assert.match(result.summary, /immediately|instant/i);
+  const timedHeal = compiler.compile("heal me for 5 seconds");
+  assert.equal(timedHeal.ok, false);
+  assert.equal(timedHeal.code, "INSTANT_EFFECT");
+});
