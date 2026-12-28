@@ -61,7 +61,8 @@ export class GameRoom {
       if (!entry) return;
       if (msg.type === "join") {
         const name = String(msg.name || "Survivor").replace(/[^a-zA-Z0-9 _-]/g, "").trim().slice(0, 16) || "Survivor";
-        const map = ["Ashfall City", "Neon Ruins", "Frost District"].includes(msg.map) ? msg.map : "Ashfall City";
+        const requestedMap = new URL(request.url).searchParams.get("map");
+        const map = ["Ashfall City", "Neon Ruins", "Frost District"].includes(requestedMap) ? requestedMap : "Ashfall City";
         const playerKey = String(msg.playerKey || "").replace(/[^a-f0-9-]/gi, "").slice(0, 64);
         if (!/^[a-f0-9-]{20,64}$/i.test(playerKey)) {
           server.send(JSON.stringify({ type: "profile_error", message: "This device could not create a save ID. Reload and reconnect." }));
@@ -133,12 +134,12 @@ export class GameRoom {
 
         // Rules are a fixed allow-list with server-owned duration/cooldown.
         const allowedRule = ["", "fire", "speed", "gravity", "freeze", "shadow"].includes(msg.rule) ? msg.rule : "";
-        if (allowedRule !== p.rule && (allowedRule === "" || !p.rule || now >= (p.ruleExpiresAt || 0))) {
+        if (allowedRule && allowedRule !== p.rule && (!p.rule || now >= (p.ruleExpiresAt || 0)) && now >= (p.ruleCooldownUntil || 0)) {
           p.rule = allowedRule;
           p.lastRule = allowedRule;
-          p.ruleStartedAt = allowedRule ? now : 0;
-          p.ruleExpiresAt = allowedRule ? now + 8000 : 0;
-          p.ruleCooldownUntil = allowedRule ? now + 8000 : 0;
+          p.ruleStartedAt = now;
+          p.ruleExpiresAt = now + 8000;
+          p.ruleCooldownUntil = now + 8000;
         }
         if (p.ruleExpiresAt && now >= p.ruleExpiresAt) {
           p.rule = "";
