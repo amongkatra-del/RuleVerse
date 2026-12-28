@@ -13,6 +13,7 @@ const mime = {
   ".css": "text/css; charset=utf-8",
   ".webmanifest": "application/manifest+json; charset=utf-8",
   ".svg": "image/svg+xml",
+  ".png": "image/png",
   ".cjs": "text/javascript; charset=utf-8"
 };
 
@@ -88,7 +89,17 @@ try {
   assert.equal(pwaManifest.name, "NIYAM: The Hollow Realms");
   assert.equal(pwaManifest.display, "standalone");
   assert.ok(pwaManifest.start_url);
-  assert.ok(pwaManifest.icons.some(icon => icon.src === "./niyam-icon.svg"));
+  assert.ok(pwaManifest.icons.some(icon => icon.src === "./niyam-icon.svg" && icon.sizes === "any"));
+  assert.ok(pwaManifest.icons.some(icon => icon.src === "./niyam-icon-192.png" && icon.sizes === "192x192"));
+  assert.ok(pwaManifest.icons.some(icon => icon.src === "./niyam-icon-512.png" && icon.sizes === "512x512"));
+  for (const path of ["./niyam-icon-192.png", "./niyam-icon-512.png"]) {
+    const iconResponse = await page.evaluate(async url => {
+      const response = await fetch(url);
+      return {ok:response.ok,type:response.headers.get("content-type")};
+    }, path);
+    assert.equal(iconResponse.ok, true);
+    assert.match(iconResponse.type, /image\/png/);
+  }
   await page.waitForFunction(async () => Boolean(await navigator.serviceWorker.getRegistration("./")), null, { timeout: 15000 });
 
   assert.equal(await page.title(), "NIYAM: The Hollow Realms");
