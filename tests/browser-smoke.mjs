@@ -67,6 +67,7 @@ try {
     null,
     { timeout: 30000 }
   );
+  await page.waitForFunction(() => window.__niyamGameStarted === true, null, { timeout: 30000 });
 
   const compiledRule = await page.evaluate(() => window.NIYAMRuleCompiler.compile(
     "freeze the nearest monster for 3 seconds within 4 metres"
@@ -94,6 +95,7 @@ try {
     null,
     { timeout: 30000 }
   );
+  await pwaPage.waitForFunction(() => window.__niyamGameStarted === true, null, { timeout: 30000 });
   assert.equal(await pwaPage.locator('link[rel="manifest"]').count(), 1);
   const pwaManifest = await pwaPage.evaluate(async () => {
     const response = await fetch("./manifest.webmanifest");
