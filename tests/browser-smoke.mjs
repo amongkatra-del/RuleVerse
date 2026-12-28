@@ -10,7 +10,10 @@ const mime = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
-  ".css": "text/css; charset=utf-8"
+  ".css": "text/css; charset=utf-8",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".cjs": "text/javascript; charset=utf-8"
 };
 
 const server = createServer(async (request, response) => {
@@ -75,6 +78,18 @@ try {
     "speed up all players when I get hit"
   ));
   assert.equal(rejectedRule.ok, false);
+
+  assert.equal(await page.locator('link[rel="manifest"]').count(), 1);
+  const pwaManifest = await page.evaluate(async () => {
+    const response = await fetch("./manifest.webmanifest");
+    if (!response.ok) throw new Error("PWA manifest could not be fetched");
+    return response.json();
+  });
+  assert.equal(pwaManifest.name, "NIYAM: The Hollow Realms");
+  assert.equal(pwaManifest.display, "standalone");
+  assert.ok(pwaManifest.start_url);
+  assert.ok(pwaManifest.icons.some(icon => icon.src === "./niyam-icon.svg"));
+  await page.waitForFunction(async () => Boolean(await navigator.serviceWorker.getRegistration("./")), null, { timeout: 15000 });
 
   assert.equal(await page.title(), "NIYAM: The Hollow Realms");
   await page.locator("#charName").fill("SmokeTester");
