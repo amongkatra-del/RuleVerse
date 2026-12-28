@@ -299,11 +299,11 @@ function setMonsterType(data){
   if(form){monsterBody=form.body;monster.userData.head=form.head;monster.userData.limbs=form.limbs;monster.userData.wings=form.wings||[]}
  }
  if(monsterBody){
-  monsterBody.material.color.setHex(data.effect==='freeze'?0x7deaff:data.effect==='gravity'?0x9b70ff:style[0]);
-  monsterBody.material.emissive.setHex(data.effect==='freeze'?0x1689b8:data.effect==='gravity'?0x6624b5:0x000000);
+  monsterBody.material.color.setHex(data.effect==='freeze'?0x7deaff:data.effect==='gravity'?0x9b70ff:data.effect==='shadow'?0x9a6cff:style[0]);
+  monsterBody.material.emissive.setHex(data.effect==='freeze'?0x1689b8:data.effect==='gravity'?0x6624b5:data.effect==='shadow'?0x5422a8:0x000000);
   monsterBody.material.emissiveIntensity=data.effect?0.8:0;
  }
- if(monsterRuleAura){monsterRuleAura.visible=data.effect==='freeze'||data.effect==='gravity';monsterRuleAura.material.color.setHex(data.effect==='freeze'?0x75eaff:0xb27aff);monsterRuleAura.material.emissive.setHex(data.effect==='freeze'?0x1689b8:0x6624b5)}
+ if(monsterRuleAura){monsterRuleAura.visible=data.effect==='freeze'||data.effect==='gravity'||data.effect==='shadow';monsterRuleAura.material.color.setHex(data.effect==='freeze'?0x75eaff:data.effect==='shadow'?0xb38aff:0xb27aff);monsterRuleAura.material.emissive.setHex(data.effect==='freeze'?0x1689b8:data.effect==='shadow'?0x5422a8:0x6624b5)}
  if(monster)monster.scale.setScalar(style[1]);
  const boss=type==='CITY_BOSS';$('#bossHud').classList.toggle('hidden',!boss);$('#bossFill').style.width=(Math.max(0,monsterHp)/monsterMaxHp*100)+'%';$('#bossName').textContent=(monsterType+' · '+Math.ceil(monsterHp)+' / '+monsterMaxHp).toUpperCase();updateStats()
 }
