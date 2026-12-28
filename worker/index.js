@@ -262,8 +262,19 @@ export class GameRoom {
     const realmSpeed = ({ NORMAL: 1, NIGHTMARE: 1.24, REVERSE: 0.92, ECHO: 0.82, VOID: 0.7 })[this.dimension] || 1;
     const players = [...this.clients.values()].map(v => v.player).filter(p => p && p.hp > 0);
     if (!players.length) return;
-    let target = players[0], best = Infinity;
-    for (const p of players) {
+    const visiblePlayers = players.filter(p => {
+      const hidden = p.rule === "shadow" && p.ruleExpiresAt > now;
+      const dx = p.x - this.monster.x, dz = p.z - this.monster.z;
+      return !hidden || dx * dx + dz * dz > 14 * 14;
+    });
+    if (!visiblePlayers.length) {
+      this.monster.effect = "shadow";
+      this.monster.effectUntil = Math.max(...players.map(p => p.ruleExpiresAt || 0));
+      this.broadcast({ type: "monster_state", monster: this.monster, ruleEffect: "shadow" });
+      return;
+    }
+    let target = visiblePlayers[0], best = Infinity;
+    for (const p of visiblePlayers) {
       const dx = p.x - this.monster.x, dz = p.z - this.monster.z;
       const d2 = dx * dx + dz * dz;
       if (d2 < best) { best = d2; target = p; }
