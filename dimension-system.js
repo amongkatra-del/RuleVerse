@@ -121,7 +121,7 @@
       for (let i = 0; i < 7; i++) {
         const angle = i / 7 * Math.PI * 2;
         const radius = 12 + (i % 3) * 3.1;
-        const y = key === "REVERSE" ? 2.6 + (i % 4) * 0.7 : key === "ECHO" ? 1.8 : 0;
+        const y = key === "REVERSE" ? 2.6 + (i % 4) * 0.7 : key === "ECHO" ? 1.8 : key === "NIGHTMARE" ? 2.65 : key === "VOID" ? 3 : 0;
         const mesh = new THREE.Mesh(geometryFactory(i), material);
         mesh.position.set(Math.cos(angle) * radius, y, -7.5 + Math.sin(angle) * radius);
         mesh.rotation.set(0.06 * (i % 3), angle * 0.18, 0.09 * (i % 2));
@@ -335,7 +335,7 @@
       getTimeScale() { return DIMENSIONS[current].timeScale; },
       dispose() {
         scene.remove(rift);
-        realmGroups.forEach((group) => { scene.remove(group); });
+        realmGroups.forEach((group) => { scene.remove(group); group.traverse((object) => { if (object.geometry) object.geometry.dispose(); }); });
         realmGroups.clear();
         worldObjects.clear();
         realmMaterials.forEach((material) => material.dispose());
