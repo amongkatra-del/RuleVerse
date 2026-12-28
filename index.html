@@ -360,7 +360,7 @@ function renderRules(){
  ruleBook.forEach(entry=>{
   const wrap=document.createElement('div');wrap.style.cssText='display:flex;gap:4px;align-items:center;flex-wrap:wrap;background:#1a2b40;border:1px solid #ffffff28;border-radius:9px;padding:4px 6px';
   const use=document.createElement('button');use.textContent=(activeRuleId===entry.id?'ACTIVE · ':'ACTIVATE · ')+'#'+String(entry.id).padStart(3,'0')+' '+entry.name.toUpperCase();use.style.cssText='padding:6px 8px;font-size:10px';use.onclick=()=>{if(activeRuleId===entry.id)deactivateRule();else{activateSavedRule(entry);$('#rulePanel').classList.add('hidden')}};
-  const detail=document.createElement('span');detail.className='hint';detail.textContent=entry.instruction+' · '+String(entry.target||'SELF').replace(/_/g,' ')+' · '+((Number(entry.durationMs)||8000)/1000)+'s';
+  const detail=document.createElement('span');detail.className='hint';detail.textContent=entry.instruction+' · '+String(entry.target||'SELF').replace(/_/g,' ')+' · '+(entry.instant?'INSTANT':((Number(entry.durationMs)||8000)/1000)+'s');
   const del=document.createElement('button');del.textContent='×';del.title='Delete rule #'+entry.id;del.style.cssText='padding:5px 8px;background:#542a39';del.onclick=()=>{ruleBook=ruleBook.filter(item=>item.id!==entry.id);if(activeRuleId===entry.id)deactivateRule(false);syncRuleBook();renderRules();$('#ruleFeedback').textContent='Rule #'+String(entry.id).padStart(3,'0')+' removed.'};
   wrap.append(use,detail,del);holder.appendChild(wrap);
  });
