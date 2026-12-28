@@ -19,6 +19,7 @@ jobs:
           node --check worker/index.js
           node --check dimension-system.js
           node --check rule-compiler.cjs
+          node --check sw.js
           node --check tests/worker.test.mjs
           node --check tests/browser-smoke.mjs
       - name: Run multiplayer Worker unit tests
