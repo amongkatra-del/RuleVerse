@@ -101,3 +101,10 @@ The shared allow-list now includes **Shield** and **Heal**:
 - Heal restores up to 35 HP once when the rule is activated.
 
 These are prototype effects with server-side checks; they do not replace production account security or authoritative simulation.
+
+
+## Structured custom-rule compiler (feature branch)
+
+The browser loads `rule-compiler.cjs` before the game and compiles supported Hindi/English phrases into a versioned rule specification. The parser only accepts the seven allow-listed effects and only the implemented target types: the caster, the caster's attacks, or the nearest monster. It rejects ambiguous powers, unsupported player/world targets and automatic "when/if" conditions instead of pretending they work.
+
+The room server applies its own duration and range clamps (maximum eight seconds; Freeze up to nine metres; Gravity up to fourteen metres). A client cannot request a longer duration or range. This is deterministic local parsing, not an AI model. A real AI-backed rule service still needs an authenticated backend, model/provider credentials, moderation, a compiler/schema validation layer and production security testing.
