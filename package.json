@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:worker": "node --test tests/worker.test.mjs",
+    "test:worker": "node --test tests/*.test.mjs",
     "test:browser": "node tests/browser-smoke.mjs"
   }
 }
