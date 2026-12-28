@@ -15,6 +15,8 @@ jobs:
           node-version: 22
       - name: Check multiplayer Worker syntax
         run: node --check worker/index.js
+      - name: Check NIYAM dimension engine syntax
+        run: node --check dimension-system.js
       - name: Check browser game script syntax
         run: |
           python3 - <<'PY'
