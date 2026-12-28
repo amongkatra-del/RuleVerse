@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { GameRoom } from "../worker/index.js";
+import app, { GameRoom, RuleAiRateLimiter, validateAiRuleCandidate } from "../worker/index.js";
 
 function makeRoom() {
   const values = new Map();
@@ -167,4 +167,77 @@ test("multiplayer city rooms enforce the five-connection party limit", () => {
   assert.equal(room.canAcceptConnection(), true);
   room.clients.set("socket-4", { player: null, socket: {} });
   assert.equal(room.canAcceptConnection(), false);
+});
+
+
+test("AI compiler candidate is accepted only within the effect allow-list and fixed target mapping", () => {
+  const validFreeze = validateAiRuleCandidate({
+    supported: true, effect: "freeze", target: "NEAREST_MONSTER",
+    trigger: "MANUAL", durationSeconds: 30, rangeM: 100, instant: false
+  });
+  assert.equal(validFreeze.ok, true);
+  assert.equal(validFreeze.spec.durationMs, 8000);
+  assert.equal(validFreeze.spec.rangeM, 9);
+
+  assert.equal(validateAiRuleCandidate({
+    supported: true, effect: "teleport", target: "SELF",
+    trigger: "MANUAL", durationSeconds: 8, rangeM: 0, instant: false
+  }).code, "UNSUPPORTED_EFFECT");
+
+  assert.equal(validateAiRuleCandidate({
+    supported: true, effect: "freeze", target: "SELF",
+    trigger: "MANUAL", durationSeconds: 8, rangeM: 9, instant: false
+  }).code, "TARGET_MISMATCH");
+
+  assert.equal(validateAiRuleCandidate({
+    supported: true, effect: "speed", target: "SELF",
+    trigger: "WHEN_HIT", durationSeconds: 8, rangeM: 0, instant: false
+  }).code, "UNSUPPORTED_TRIGGER");
+});
+
+test("AI compiler candidate treats Heal as instant and refuses timed Heal", () => {
+  const heal = validateAiRuleCandidate({
+    supported: true, effect: "heal", target: "SELF",
+    trigger: "MANUAL", durationSeconds: 8, rangeM: 0, instant: true
+  });
+  assert.equal(heal.ok, true);
+  assert.equal(heal.spec.instant, true);
+  assert.equal(heal.spec.durationMs, 1000);
+  assert.equal(validateAiRuleCandidate({
+    supported: true, effect: "heal", target: "SELF",
+    trigger: "MANUAL", durationSeconds: 8, rangeM: 0, instant: false
+  }).code, "INVALID_INSTANT_EFFECT");
+});
+
+test("AI rate limiter permits five calls per minute and blocks the sixth", async () => {
+  const room = makeRoom();
+  const limiter = new RuleAiRateLimiter(room.state);
+  for (let i = 0; i < 5; i++) {
+    const response = await limiter.fetch(new Request("https://limit.internal/check", { method: "POST" }));
+    assert.equal(response.status, 200);
+  }
+  const blocked = await limiter.fetch(new Request("https://limit.internal/check", { method: "POST" }));
+  assert.equal(blocked.status, 429);
+  assert.ok(Number(blocked.headers.get("Retry-After")) > 0);
+});
+
+test("AI compile endpoint remains disabled by default and restricts browser origins", async () => {
+  const disabled = await app.fetch(new Request("https://worker.example/compile-rule", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Origin": "https://amongkatra-del.github.io" },
+    body: JSON.stringify({ instruction: "मुझे तेज कर दो" })
+  }), {
+    RULE_AI_ENABLED: "false",
+    RULEVERSE_APP_ORIGIN: "https://amongkatra-del.github.io"
+  });
+  assert.equal(disabled.status, 503);
+  assert.equal((await disabled.json()).code, "AI_DISABLED");
+  assert.equal(disabled.headers.get("Access-Control-Allow-Origin"), "https://amongkatra-del.github.io");
+
+  const rejected = await app.fetch(new Request("https://worker.example/compile-rule", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Origin": "https://evil.example" },
+    body: JSON.stringify({ instruction: "speed" })
+  }), { RULE_AI_ENABLED: "true" });
+  assert.equal(rejected.status, 403);
 });
