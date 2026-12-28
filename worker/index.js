@@ -72,7 +72,7 @@ export class GameRoom {
         const profileStub = this.env.PLAYER_PROFILES.get(profileId);
         const profileResponse = await profileStub.fetch("https://profiles.internal/profile");
         const profile = profileResponse.ok ? await profileResponse.json() : { level: 1, xp: 0 };
-        entry.player = { id, playerKey, name, map, x: 0, y: 0, z: 5, rotation: 0, level: profile.level || 1, rule: "", hp: 100, shieldUntil: 0, lastAttack: 0, lastStateAt: now, lastDodgeAt: 0, dodgeUntil: 0, ruleCooldownUntil: 0 };
+        entry.player = { id, playerKey, name, map, x: 0, y: 0, z: 5, rotation: 0, level: profile.level || 1, rule: "", hp: 100, shieldUntil: 0, ruleDurationMs: 8000, ruleRangeM: 0, lastAttack: 0, lastStateAt: now, lastDodgeAt: 0, dodgeUntil: 0, ruleCooldownUntil: 0 };
         server.send(JSON.stringify({ type: "profile", level: profile.level || 1, xp: profile.xp || 0 }));
         this.broadcast({ type: "presence", players: this.snapshot() });
         server.send(JSON.stringify({ type: "lobby_state", matchStarted: this.matchStarted, countdownEndsAt: this.countdownEndsAt }));
@@ -82,7 +82,7 @@ export class GameRoom {
         const p = entry.player;
         p.x = 0; p.y = 0; p.z = 5;
         p.hp = 100;
-        p.rule = ""; p.lastRule = ""; p.ruleExpiresAt = 0; p.shieldUntil = 0; p.shieldUntil = 0;
+        p.rule = ""; p.lastRule = ""; p.ruleExpiresAt = 0; p.ruleDurationMs = 8000; p.ruleRangeM = 0; p.shieldUntil = 0;
         p.lastStateAt = now;
         this.broadcast({ type: "state", player: this.publicPlayer(p) }, id);
         server.send(JSON.stringify({ type: "lobby_returned", player: this.publicPlayer(p), dimension: this.dimension }));
@@ -149,12 +149,20 @@ export class GameRoom {
           p.rule = "";
           p.lastRule = "";
           p.ruleExpiresAt = 0;
+          p.ruleDurationMs = 8000;
+          p.ruleRangeM = 0;
+          p.shieldUntil = 0;
         } else if (allowedRule && allowedRule !== p.rule && (!p.rule || now >= (p.ruleExpiresAt || 0)) && now >= (p.ruleCooldownUntil || 0)) {
           p.rule = allowedRule;
           p.lastRule = allowedRule;
           p.ruleStartedAt = now;
-          p.ruleExpiresAt = now + 8000;
+          // Duration and range are accepted only inside server-owned safety limits.
+          p.ruleDurationMs = Math.floor(this.number(msg.ruleDurationMs, 8000, 1000, 8000));
+          const maxRuleRange = allowedRule === "freeze" ? 9 : allowedRule === "gravity" ? 14 : 0;
+          p.ruleRangeM = maxRuleRange ? this.number(msg.ruleRangeM, maxRuleRange, 1, maxRuleRange) : 0;
+          p.ruleExpiresAt = now + p.ruleDurationMs;
           p.ruleCooldownUntil = now + 8000;
+          p.shieldUntil = 0;
           if (allowedRule === "shield") p.shieldUntil = p.ruleExpiresAt;
           if (allowedRule === "heal") {
             const oldHp = p.hp;
@@ -166,6 +174,9 @@ export class GameRoom {
           p.rule = "";
           p.lastRule = "";
           p.ruleExpiresAt = 0;
+          p.ruleDurationMs = 8000;
+          p.ruleRangeM = 0;
+          p.shieldUntil = 0;
         }
         this.broadcast({ type: "state", player: this.publicPlayer(p) }, id);
         this.updateMonster(now);
@@ -307,14 +318,14 @@ export class GameRoom {
     const dx = target.x - this.monster.x, dz = target.z - this.monster.z;
     const distance = Math.sqrt(best);
     const nowMs = now;
-    const nearbyRulePlayers = players.filter(p => p.rule && p.ruleExpiresAt > nowMs && (p.x-this.monster.x)**2 + (p.z-this.monster.z)**2 < 9*9);
-    const freezeCaster = nearbyRulePlayers.find(p => p.rule === "freeze");
+    const freezeCaster = players.find(p => p.rule === "freeze" && p.ruleExpiresAt > nowMs &&
+      Math.hypot(p.x - this.monster.x, p.z - this.monster.z) <= (p.ruleRangeM || 9));
     // Gravity only catches a monster in the caster's forward cone; server owns the check.
     const gravityCaster = players.find(p => {
       if (p.rule !== "gravity" || p.ruleExpiresAt <= nowMs) return false;
       const vx = this.monster.x - p.x, vz = this.monster.z - p.z;
       const d = Math.hypot(vx, vz);
-      if (d > 14 || d < 0.001) return false;
+      if (d > (p.ruleRangeM || 14) || d < 0.001) return false;
       const forwardX = Math.sin(p.rotation || 0), forwardZ = Math.cos(p.rotation || 0);
       return (forwardX * vx + forwardZ * vz) / d > 0.38;
     });
