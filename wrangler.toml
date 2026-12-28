@@ -18,3 +18,18 @@ class_name = "PlayerProfiles"
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["PlayerProfiles"]
+
+[[durable_objects.bindings]]
+name = "RULE_AI_LIMITS"
+class_name = "RuleAiRateLimiter"
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["RuleAiRateLimiter"]
+
+[ai]
+binding = "AI"
+
+[vars]
+RULE_AI_ENABLED = "false"
+RULEVERSE_APP_ORIGIN = "https://amongkatra-del.github.io"
