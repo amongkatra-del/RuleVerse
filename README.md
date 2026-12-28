@@ -10,7 +10,7 @@ NIYAM is a third-person 3D survival/action game prototype designed mobile-first.
 - Basic movement, attack, health, XP and level progression.
 - Rule creation panel with an in-game virtual keyboard.
 - Supported starter rules: fire, speed, gravity and freeze.
-- Rule slots unlock at levels 1, 5, 10 and 15.
+- The local Rule Book stores multiple numbered rules (for example, #001 and #002); the current prototype supports fire, speed, freeze, gravity and shadow effects.
 
 ## Run locally
 
