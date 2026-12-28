@@ -108,3 +108,17 @@ These are prototype effects with server-side checks; they do not replace product
 The browser loads `rule-compiler.cjs` before the game and compiles supported Hindi/English phrases into a versioned rule specification. The parser only accepts the seven allow-listed effects and only the implemented target types: the caster, the caster's attacks, or the nearest monster. It rejects ambiguous powers, unsupported player/world targets and automatic "when/if" conditions instead of pretending they work.
 
 The room server applies its own duration and range clamps (maximum eight seconds; Freeze up to nine metres; Gravity up to fourteen metres). A client cannot request a longer duration or range. This is deterministic local parsing, not an AI model. A real AI-backed rule service still needs an authenticated backend, model/provider credentials, moderation, a compiler/schema validation layer and production security testing.
+
+
+## Manually deploy the feature-branch Worker
+
+The repository includes `.github/workflows/deploy-worker.yml`. It is manual-only; Git commits and passing tests do not deploy the Worker automatically.
+
+Before running it, add these two repository Actions secrets in GitHub:
+
+- `CLOUDFLARE_API_TOKEN` — a Cloudflare API token permitted to deploy Workers and Durable Object changes for this account.
+- `CLOUDFLARE_ACCOUNT_ID` — the Cloudflare account ID that owns the Worker.
+
+Then open the repository's **Actions** tab, select **Deploy NIYAM Multiplayer Worker**, choose the intended branch (currently `niyam-polish-fixes`) and run the workflow. Verify the deployed Worker with `GET /health` and test two devices on the same map.
+
+Do not paste API tokens into chat or commit them to the repository. This workflow deploys only the multiplayer Worker; it does not publish the browser game client or create an Android APK. If the secrets are not configured, the workflow intentionally stops before deployment.
