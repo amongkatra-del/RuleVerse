@@ -82,7 +82,7 @@ export class GameRoom {
         const p = entry.player;
         p.x = 0; p.y = 0; p.z = 5;
         p.hp = 100;
-        p.rule = ""; p.lastRule = ""; p.ruleExpiresAt = 0; p.shieldUntil = 0;
+        p.rule = ""; p.lastRule = ""; p.ruleExpiresAt = 0; p.shieldUntil = 0; p.shieldUntil = 0;
         p.lastStateAt = now;
         this.broadcast({ type: "state", player: this.publicPlayer(p) }, id);
         server.send(JSON.stringify({ type: "lobby_returned", player: this.publicPlayer(p), dimension: this.dimension }));
