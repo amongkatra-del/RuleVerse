@@ -1,6 +1,6 @@
-# RuleVerse
+# NIYAM: The Hollow Realms
 
-RuleVerse is a third-person 3D survival/action game prototype designed mobile-first.
+NIYAM is a third-person 3D survival/action game prototype designed mobile-first.
 
 ## Current playable prototype
 
@@ -67,3 +67,18 @@ See [MULTIPLAYER.md](MULTIPLAYER.md) for the two-phone test steps. This is an ea
 ## Persistent player progress (prototype)
 
 Online XP and levels are stored in a separate Cloudflare Durable Object profile namespace, so they are shared across all three city maps for the same browser/device save ID. The browser keeps that save ID in local storage. Clearing browser data or switching devices will lose access to this prototype profile; there is no account login or account recovery yet. Do not treat this as secure account authentication or a production anti-cheat system.
+
+
+## NIYAM animated dimension milestone
+
+The current feature branch `niyam-4d-dimensions` adds an initial five-realm system:
+
+- **Normal:** baseline world physics.
+- **Nightmare:** darker atmosphere and faster monsters.
+- **Reverse:** reversed movement input and altered gravity.
+- **Echo:** slower movement and lighter gravity.
+- **Void:** low gravity, deep darkness and a distinct rift palette.
+
+The in-game Dimension Shift panel lets a player change realms. The selected realm is synchronized and persisted by the Cloudflare Durable Object room service. The dimensional rift is animated locally.
+
+This is a first gameplay systems milestone. It is not a finished fourth-spatial-dimension simulation, a full anime asset pipeline, or a production-ready AAA game. High-quality character/monster assets, richer animation, additional realms and full multiplayer authority remain planned work.
