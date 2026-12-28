@@ -63,7 +63,8 @@
 <div id="stick"><div id="nub"></div></div><div id="lookPad" aria-label="Right side camera control"><div class="lookHint">LOOK</div></div><button id="attack">ATTACK</button><button id="dodge">DODGE</button><button id="lockTarget">LOCK</button>
 <div id="weaponBar" class="hidden"><button data-weapon="sword" class="selected">SWORD</button><button data-weapon="bow">BOW</button><button data-weapon="blaster">BLASTER</button><button data-weapon="gauntlet">GAUNTLET</button></div><div id="bottom" class="hidden"><button data-rule="fire">🔥 FIRE</button><button data-rule="speed">⚡ SPEED</button><button data-rule="freeze">❄ FREEZE</button><button id="jump">JUMP</button><button id="openRule">＋ CREATE RULE</button><button id="openDimensions">✧ DIMENSION</button><button id="toLobby">LOBBY</button></div>
 <div id="dimensionPanel" class="hidden"><h3>DIMENSION SHIFT</h3><div class="hint">Each realm changes the laws of the world. The selected realm is shared with everyone in this city room.</div><div class="realmGrid"><button data-dimension="NORMAL">NORMAL</button><button data-dimension="NIGHTMARE">NIGHTMARE</button><button data-dimension="REVERSE">REVERSE</button><button data-dimension="ECHO">ECHO</button><button data-dimension="VOID">VOID</button></div><div id="dimensionStatus">Current realm: <span id="dimensionReadout">NORMAL REALM</span></div><button id="closeDimensions" style="width:100%;margin-top:10px">CLOSE</button></div>
-<div id="rulePanel" class="hidden"><div class="row" style="align-items:center"><b style="flex:2">CREATE YOUR RULE</b><button id="closeRule">CLOSE</button></div><p class="hint">Write an instruction in Hindi or English. This prototype currently recognises seven safe effects: fire, speed, freeze, gravity, shadow, shield and heal. Every saved rule gets its own permanent ID. One effect can be active at a time, with an 8-second activation cooldown.</p><div class="ruleline" style="margin-bottom:7px"><input id="ruleNameInput" maxlength="24" placeholder="Your rule name (e.g. Void Pull)"></div><div class="ruleline"><input id="ruleInput" maxlength="120" placeholder="Describe its power: pull enemies in front of me"><button class="primary" id="activateRule">ACTIVATE</button></div><div class="keys" id="keyboard"></div><div class="hint" id="ruleFeedback">Write a sentence, then tap ACTIVATE. Unsupported instructions will be rejected.</div><div id="ruleList" class="ruleline" style="flex-wrap:wrap;margin-top:8px"></div></div>
+<div id="rulePanel" class="hidden"><div class="row" style="align-items:center"><b style="flex:2">CREATE YOUR RULE</b><button id="closeRule">CLOSE</button></div><p class="hint">Write a Hindi or English rule. The safe compiler checks one supported power, its target and duration. Rules are manual, capped at 8 seconds, and cannot control other players or arbitrary world objects. Every saved rule gets its own permanent ID.</p><div class="ruleline" style="margin-bottom:7px"><input id="ruleNameInput" maxlength="24" placeholder="Your rule name (e.g. Void Pull)"></div><div class="ruleline"><input id="ruleInput" maxlength="120" placeholder="Describe its power: pull enemies in front of me"><button class="primary" id="activateRule">ACTIVATE</button></div><div class="keys" id="keyboard"></div><div class="hint" id="ruleFeedback">Write a sentence, then tap ACTIVATE. Unsupported instructions will be rejected.</div><div id="ruleList" class="ruleline" style="flex-wrap:wrap;margin-top:8px"></div></div>
+<script src="./rule-compiler.cjs"></script>
 <script>
 (function loadThree(urls){
   const next=()=>{
@@ -295,18 +296,9 @@ function sendNetworkState(now){
 
 function appendRuleText(value){const input=$('#ruleInput');if(input.value.length+value.length<=120)input.value+=value}const keyboard='QWERTYUIOPASDFGHJKLZXCVBNM'.split('');keyboard.forEach(k=>{const b=document.createElement('button');b.textContent=k;b.onclick=()=>appendRuleText(k);$('#keyboard').appendChild(b)});[['SPACE',' '],['⌫','back'],['CLEAR','clear']].forEach(([label,v])=>{let b=document.createElement('button');b.textContent=label;b.onclick=()=>{let i=$('#ruleInput');if(v==='back')i.value=i.value.slice(0,-1);else if(v==='clear')i.value='';else appendRuleText(' ')};$('#keyboard').appendChild(b)});
 $('#openRule').onclick=()=>$('#rulePanel').classList.remove('hidden');$('#closeRule').onclick=()=>$('#rulePanel').classList.add('hidden');
-function parsePlayerRule(raw){
- const t=String(raw||'').toLowerCase().normalize('NFC').replace(/[.,!?;:]/g,' ').replace(/\s+/g,' ').trim();
- if(!t||t.length>120)return null;
- const has=(...words)=>words.some(word=>t.includes(word));
- if(has('fire','flame','burn','burning','aag','आग','jal','जल','ignite'))return 'fire';
- if(has('speed','fast','faster','quick','quickly','tez','तेज','तेज़','gati','गति','sprint','run faster','move faster'))return 'speed';
- if(has('freeze','frozen','ice','thand','barf','jam','बर्फ','ठंड','जमा','रोक','stop moving'))return 'freeze';
- if(has('gravity','pull','attract','weight','gravit','kheench','khinch','खींच','गुरुत्व','drag toward'))return 'gravity';
- if(has('shadow','invisible','invisibility','hide','cloak','gayab','छुप','अदृश्य','गायब'))return 'shadow';
- if(has('shield','protect','protection','barrier','suraksha','raksha','ढाल','रक्षा','बचाव','kavach','कवच'))return 'shield';
- if(has('heal','healing','restore health','recover','medical','ilaj','ilaaj','changa','स्वास्थ्य','उपचार','ठीक कर','इलाज','चंगा'))return 'heal';
- return null
+function compilePlayerRule(raw){
+ if(!window.NIYAMRuleCompiler)return {ok:false,error:'Rule compiler could not load. Reload the game and try again.'};
+ return window.NIYAMRuleCompiler.compile(raw);
 }
 function syncRuleBook(){
  rules=[...new Set(ruleBook.map(item=>item.effect))];
@@ -336,13 +328,14 @@ function activateSavedRule(entry){
 }
 function activateRule(raw,nameRaw=''){
  const text=String(raw||'').trim();
- const effect=parsePlayerRule(text);
- if(!effect){$('#ruleFeedback').textContent='Power not supported yet. Try fire, speed, freeze, gravity, shadow, shield or heal in Hindi or English.';return}
+ const compiled=compilePlayerRule(text);
+ if(!compiled.ok){$('#ruleFeedback').textContent=compiled.error||'This rule is not supported.';return}
+ const effect=compiled.spec.effect;
  const name=String(nameRaw||'').trim().replace(/[<>]/g,'').slice(0,32)||effect.toUpperCase();
- const entry={id:nextRuleId++,name,instruction:text,effect};
+ const entry={id:nextRuleId++,name,instruction:text,...compiled.spec,effect};
  ruleBook.push(entry);syncRuleBook();renderRules();const activated=activateSavedRule(entry);
- if(activated)$('#ruleFeedback').textContent='SAVED AS #'+String(entry.id).padStart(3,'0')+' · '+name+' · EFFECT: '+effect.toUpperCase()+' · '+(effect==='gravity'?'Pulls the monster in your forward cone.':effect==='shadow'?'Hides you from nearby monsters.':effect==='freeze'?'Freezes the nearby monster.':'The effect lasts for 8 seconds.');
- else $('#ruleFeedback').textContent='SAVED AS #'+String(entry.id).padStart(3,'0')+' · '+name+' · ACTIVATION WILL BE AVAILABLE AFTER COOLDOWN.';
+ if(activated)$('#ruleFeedback').textContent='COMPILED & SAVED AS #'+String(entry.id).padStart(3,'0')+' · '+name+' · '+compiled.summary;
+ else $('#ruleFeedback').textContent='COMPILED & SAVED AS #'+String(entry.id).padStart(3,'0')+' · '+name+' · ACTIVATION WILL BE AVAILABLE AFTER COOLDOWN.';
  $('#rulePanel').classList.add('hidden');
 }
 try{customRuleNames=JSON.parse(localStorage.getItem('ruleverse-custom-rule-names')||'{}')}catch(e){}
@@ -366,7 +359,7 @@ function renderRules(){
  ruleBook.forEach(entry=>{
   const wrap=document.createElement('div');wrap.style.cssText='display:flex;gap:4px;align-items:center;flex-wrap:wrap;background:#1a2b40;border:1px solid #ffffff28;border-radius:9px;padding:4px 6px';
   const use=document.createElement('button');use.textContent=(activeRuleId===entry.id?'ACTIVE · ':'ACTIVATE · ')+'#'+String(entry.id).padStart(3,'0')+' '+entry.name.toUpperCase();use.style.cssText='padding:6px 8px;font-size:10px';use.onclick=()=>{if(activeRuleId===entry.id)deactivateRule();else{activateSavedRule(entry);$('#rulePanel').classList.add('hidden')}};
-  const detail=document.createElement('span');detail.className='hint';detail.textContent=entry.instruction;
+  const detail=document.createElement('span');detail.className='hint';detail.textContent=entry.instruction+' · '+String(entry.target||'SELF').replace(/_/g,' ')+' · '+((Number(entry.durationMs)||8000)/1000)+'s';
   const del=document.createElement('button');del.textContent='×';del.title='Delete rule #'+entry.id;del.style.cssText='padding:5px 8px;background:#542a39';del.onclick=()=>{ruleBook=ruleBook.filter(item=>item.id!==entry.id);if(activeRuleId===entry.id)deactivateRule(false);syncRuleBook();renderRules();$('#ruleFeedback').textContent='Rule #'+String(entry.id).padStart(3,'0')+' removed.'};
   wrap.append(use,detail,del);holder.appendChild(wrap);
  });
