@@ -56,10 +56,10 @@
     }
 
     const effect = matches[0];
-    const secondsMatch = text.match(/(\\d{1,3})\\s*(?:seconds?|secs?|sec|सेकंड|सेकण्ड)(?:\\s|$)/i) || text.match(/(\\d{1,3})\\s*s(?:\\s|$)/i);
+    const secondsMatch = text.match(/(\d{1,3})\s*(?:seconds?|secs?|sec|सेकंड|सेकण्ड)(?:\s|$)/i) || text.match(/(\d{1,3})\s*s(?:\s|$)/i);
     const requestedSeconds = secondsMatch ? Math.max(1, Number(secondsMatch[1])) : 8;
     const durationMs = Math.min(8, requestedSeconds) * 1000;
-    const rangeMatch = text.match(/(\\d{1,2})\\s*(?:metres?|meters?|m|मीटर)(?:\\s|$)/i);
+    const rangeMatch = text.match(/(\d{1,2})\s*(?:metres?|meters?|m|मीटर)(?:\s|$)/i);
     const requestedRange = rangeMatch ? Math.max(1, Number(rangeMatch[1])) : effect.rangeM;
     const rangeM = effect.rangeM ? Math.min(effect.rangeM, requestedRange) : 0;
 
