@@ -71,7 +71,7 @@ export class GameRoom {
         const profileStub = this.env.PLAYER_PROFILES.get(profileId);
         const profileResponse = await profileStub.fetch("https://profiles.internal/profile");
         const profile = profileResponse.ok ? await profileResponse.json() : { level: 1, xp: 0 };
-        entry.player = { id, playerKey, name, map, x: 0, y: 0, z: 0, rotation: 0, level: profile.level || 1, rule: "", hp: 100, lastAttack: 0 };
+        entry.player = { id, playerKey, name, map, x: 0, y: 0, z: 5, rotation: 0, level: profile.level || 1, rule: "", hp: 100, lastAttack: 0, lastStateAt: now, lastDodgeAt: 0, dodgeUntil: 0, ruleCooldownUntil: 0 };
         server.send(JSON.stringify({ type: "profile", level: profile.level || 1, xp: profile.xp || 0 }));
         this.broadcast({ type: "presence", players: this.snapshot() });
         server.send(JSON.stringify({ type: "lobby_state", matchStarted: this.matchStarted, countdownEndsAt: this.countdownEndsAt }));
@@ -86,7 +86,17 @@ export class GameRoom {
         return;
       }
       if (msg.type === "start_match" && entry.player) {
-        if (!this.matchStarted && !this.countdownEndsAt) {
+        if (this.matchStarted) {
+          server.send(JSON.stringify({
+            type: "match_start",
+            dimension: this.dimension,
+            monster: this.monster,
+            players: this.snapshot(),
+            resumed: true
+          }));
+          return;
+        }
+        if (!this.countdownEndsAt) {
           this.countdownEndsAt = now + 5000;
           await this.state.storage.put("countdownEndsAt", this.countdownEndsAt);
           await this.state.storage.setAlarm(now + 1000);
@@ -96,15 +106,46 @@ export class GameRoom {
       }
       if (msg.type === "state" && entry.player) {
         const p = entry.player;
-        p.x = this.number(msg.x, p.x, -80, 80);
-        p.y = this.number(msg.y, p.y, 0, 8);
-        p.z = this.number(msg.z, p.z, -80, 80);
+        // Movement is bounded by elapsed server time; clients cannot teleport by
+        // repeatedly sending arbitrary coordinates.
+        const elapsed = Math.max(0.065, Math.min((now - (p.lastStateAt || now)) / 1000, 0.35));
+        const realmMove = ({ NORMAL: 1, NIGHTMARE: 0.96, REVERSE: 1, ECHO: 0.9, VOID: 0.88 })[this.dimension] || 1;
+        if (msg.dodge === true && now - (p.lastDodgeAt || 0) >= 1350) {
+          p.lastDodgeAt = now;
+          p.dodgeUntil = now + 420;
+        }
+        const dodging = now < (p.dodgeUntil || 0);
+        const topSpeed = p.rule === "speed" ? 9 : 5.2;
+        const maxStep = topSpeed * (dodging ? 3.6 : 1) * realmMove * elapsed + 0.16;
+        const wantedX = this.number(msg.x, p.x, -78, 78);
+        const wantedZ = this.number(msg.z, p.z, -78, 78);
+        const dx = wantedX - p.x;
+        const dz = wantedZ - p.z;
+        const distance = Math.hypot(dx, dz);
+        const scale = distance > maxStep && distance > 0 ? maxStep / distance : 1;
+        p.x += dx * scale;
+        p.z += dz * scale;
+        const wantedY = this.number(msg.y, p.y, 0, 2.5);
+        const maxVerticalStep = 9.2 * elapsed + 0.18;
+        p.y += Math.max(-maxVerticalStep, Math.min(maxVerticalStep, wantedY - p.y));
         p.rotation = this.number(msg.rotation, p.rotation, -Math.PI * 4, Math.PI * 4);
-        p.level = Math.floor(this.number(msg.level, p.level, 1, 999));
-        p.rule = ["", "fire", "speed", "gravity", "freeze", "shadow"].includes(msg.rule) ? msg.rule : "";
-        if (p.rule !== p.lastRule) { p.ruleStartedAt = now; p.ruleExpiresAt = p.rule ? now + 8000 : 0; p.lastRule = p.rule; }
-        else if (p.ruleExpiresAt && now >= p.ruleExpiresAt) { p.rule = ""; p.lastRule = ""; p.ruleExpiresAt = 0; }
-        this.broadcast({ type: "state", player: p }, id);
+        p.lastStateAt = now;
+
+        // Rules are a fixed allow-list with server-owned duration/cooldown.
+        const allowedRule = ["", "fire", "speed", "gravity", "freeze", "shadow"].includes(msg.rule) ? msg.rule : "";
+        if (allowedRule !== p.rule && (allowedRule === "" || !p.rule || now >= (p.ruleExpiresAt || 0))) {
+          p.rule = allowedRule;
+          p.lastRule = allowedRule;
+          p.ruleStartedAt = allowedRule ? now : 0;
+          p.ruleExpiresAt = allowedRule ? now + 8000 : 0;
+          p.ruleCooldownUntil = allowedRule ? now + 8000 : 0;
+        }
+        if (p.ruleExpiresAt && now >= p.ruleExpiresAt) {
+          p.rule = "";
+          p.lastRule = "";
+          p.ruleExpiresAt = 0;
+        }
+        this.broadcast({ type: "state", player: this.publicPlayer(p) }, id);
         this.updateMonster(now);
       }
       if (msg.type === "monster_attack" && entry.player) {
@@ -287,8 +328,23 @@ export class GameRoom {
     const n = Number(value);
     return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
   }
+  publicPlayer(player) {
+    if (!player) return null;
+    return {
+      id: player.id,
+      name: player.name,
+      map: player.map,
+      x: player.x,
+      y: player.y,
+      z: player.z,
+      rotation: player.rotation,
+      level: player.level,
+      rule: player.rule,
+      hp: player.hp
+    };
+  }
   snapshot() {
-    return [...this.clients.values()].filter(v => v.player).map(v => v.player);
+    return [...this.clients.values()].filter(v => v.player).map(v => this.publicPlayer(v.player));
   }
   broadcast(data, except) {
     const payload = JSON.stringify(data);
