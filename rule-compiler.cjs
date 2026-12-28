@@ -2,13 +2,13 @@
   "use strict";
 
   const EFFECTS = [
-    { id: "fire", target: "CASTER_ATTACK", aliases: ["fire", "flame", "burn", "burning", "ignite", "aag", "आग", "जलाओ", "जलाना"], rangeM: 12, description: "Increases the caster's outgoing attack damage." },
+    { id: "fire", target: "CASTER_ATTACK", aliases: ["fire", "flame", "burn", "burning", "ignite", "aag", "आग", "जलाओ", "जलाना"], rangeM: 0, description: "Increases the caster's outgoing attack damage." },
     { id: "speed", target: "SELF", aliases: ["speed", "fast", "faster", "quick", "quickly", "tez", "तेज", "तेज़", "गति", "sprint", "run faster", "move faster", "तेजी"], rangeM: 0, description: "Increases the caster's movement speed." },
     { id: "freeze", target: "NEAREST_MONSTER", aliases: ["freeze", "frozen", "ice", "thand", "barf", "jam", "बर्फ", "ठंड", "जमा", "रोक", "रोक दो", "stop moving"], rangeM: 9, description: "Temporarily stops the nearby monster." },
     { id: "gravity", target: "NEAREST_MONSTER", aliases: ["gravity", "pull", "attract", "gravit", "kheench", "khinch", "खींच", "गुरुत्व", "drag toward"], rangeM: 14, description: "Pulls a monster in front of the caster toward them." },
     { id: "shadow", target: "SELF", aliases: ["shadow", "invisible", "invisibility", "hide", "cloak", "gayab", "छुप", "अदृश्य", "गायब"], rangeM: 0, description: "Makes the caster harder for nearby monsters to detect." },
     { id: "shield", target: "SELF", aliases: ["shield", "protect", "protection", "barrier", "suraksha", "raksha", "ढाल", "रक्षा", "बचाव", "kavach", "कवच"], rangeM: 0, description: "Blocks incoming monster and player damage for the effect duration." },
-    { id: "heal", target: "SELF", aliases: ["heal", "healing", "restore health", "recover", "medical", "ilaj", "ilaaj", "changa", "स्वास्थ्य", "उपचार", "ठीक कर", "इलाज", "चंगा"], rangeM: 0, description: "Restores up to 35 health immediately." }
+    { id: "heal", target: "SELF", aliases: ["heal", "healing", "restore health", "recover", "medical", "ilaj", "ilaaj", "changa", "स्वास्थ्य", "उपचार", "ठीक कर", "इलाज", "चंगा"], rangeM: 0, instant: true, description: "Restores up to 35 health immediately." }
   ];
   const UNSUPPORTED_TARGETS = [
     "other player", "other players", "all players", "everyone", "teammates",
@@ -63,8 +63,11 @@
 
     const effect = matches[0];
     const secondsMatch = text.match(/(\d{1,3})\s*(?:seconds?|secs?|sec|सेकंड|सेकण्ड)(?:\s|$)/i) || text.match(/(\d{1,3})\s*s(?:\s|$)/i);
+    if (effect.instant && secondsMatch) {
+      return { ok: false, code: "INSTANT_EFFECT", error: "Heal happens immediately and does not support a duration." };
+    }
     const requestedSeconds = secondsMatch ? Math.max(1, Number(secondsMatch[1])) : 8;
-    const durationMs = Math.min(8, requestedSeconds) * 1000;
+    const durationMs = effect.instant ? 1000 : Math.min(8, requestedSeconds) * 1000;
     const rangeMatch = text.match(/(\d{1,2})\s*(?:metres?|meters?|m|मीटर)(?:\s|$)/i);
     const requestedRange = rangeMatch ? Math.max(1, Number(rangeMatch[1])) : effect.rangeM;
     const rangeM = effect.rangeM ? Math.min(effect.rangeM, requestedRange) : 0;
@@ -85,15 +88,16 @@
       trigger: "MANUAL",
       durationMs,
       rangeM,
+      instant: !!effect.instant,
       description: effect.description,
-      serverValidated: true
+      requiresServerValidation: true
     });
     return {
       ok: true,
       spec,
       summary: effect.description + " Target: " + effect.target.replace(/_/g, " ") +
-        ". Duration: " + (durationMs / 1000) + " seconds" +
-        (rangeM ? ". Range: up to " + rangeM + " metres." : ".")
+        (effect.instant ? ". Resolves immediately." : ". Duration: " + (durationMs / 1000) + " seconds.") +
+        (rangeM ? " Range: up to " + rangeM + " metres." : "")
     };
   }
 
